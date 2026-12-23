@@ -51,6 +51,8 @@ except Exception:
         "new_box": "New Box",
         "new_notes_box": "New Notes Box",
         "new_recycle_box": "New Recycle Box",
+        "delete_box": "Delete Box",
+        "confirm_delete_box": "Delete '{title}'?",
         "new_folder": "New Folder",
         "new_file": "New Text File",
         "sort": "Sort",
@@ -1076,6 +1078,20 @@ class DeskBox(QWidget):
                 b.refresh_ui()
             self.app_manager.save_state()
 
+    def request_delete_self(self):
+        title_label = self.raw_title or self.tr(
+            "recycle_title" if self.box_type == "recycle" else ("notes_title" if self.box_type == "notes" else "default_title")
+        )
+        ans = QMessageBox.question(
+            self,
+            self.tr("delete_box"),
+            self.tr("confirm_delete_box").format(title=title_label),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if ans == QMessageBox.StandardButton.Yes:
+            self.app_manager.delete_box(self)
+
     def show_menu(self, global_pos=None):
         menu = QMenu(self)
         menu.setStyleSheet("""
@@ -1121,6 +1137,10 @@ class DeskBox(QWidget):
         a_set = QAction(self.tr("settings"), self)
         a_set.triggered.connect(self.open_settings)
         menu.addAction(a_set)
+
+        a_del = QAction(self.tr("delete_box"), self)
+        a_del.triggered.connect(self.request_delete_self)
+        menu.addAction(a_del)
 
         a_exit = QAction(self.tr("exit"), self)
         a_exit.triggered.connect(self.app_manager.quit_app)
@@ -1255,6 +1275,16 @@ class DeskBoxelsApp:
             b.move(120 + off, 120 + off)
         b.show()
         self.boxes.append(b)
+        self.save_state()
+
+    def delete_box(self, box):
+        if box not in self.boxes:
+            return
+        self.boxes.remove(box)
+        box.anim_timer.stop()
+        box.setParent(None)
+        box.close()
+        box.deleteLater()
         self.save_state()
 
     def export_config(self):
