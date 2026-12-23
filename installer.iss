@@ -18,9 +18,9 @@ Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=lowest
-
-[Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"
+CloseApplications=yes
+RestartApplications=yes
+UninstallDisplayIcon={app}\icon.ico
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
