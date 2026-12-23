@@ -17,7 +17,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/Kevinzin-tuga/DeskBoxels?style=flat-square&color=blue&label=Latest%20Release)](https://github.com/Kevinzin-tuga/DeskBoxels/releases)
 [![GitHub Downloads](https://img.shields.io/github/downloads/Kevinzin-tuga/DeskBoxels/total?style=flat-square&color=success&label=Downloads)](https://github.com/Kevinzin-tuga/DeskBoxels/releases)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/Kevinzin-tuga/DeskBoxels/build.yml?style=flat-square&label=Build)](https://github.com/Kevinzin-tuga/DeskBoxels/actions)
-[![Languages](https://img.shields.io/badge/Languages-197%20Supported-purple?style=flat-square)](#multilingual-support)
+[![Languages](https://img.shields.io/badge/Languages-6%20Supported-purple?style=flat-square)](#multilingual-support)
 [![Auto-Start](https://img.shields.io/badge/Windows%20Auto--Start-Supported-00A4EF?style=flat-square)](#key-features)
 
 </div>
@@ -40,7 +40,7 @@
   * **Snap to Grid & Lock Position:** Keep your layout perfectly aligned and prevent accidental dragging.
   * **Eco Mode:** Disables border animations to minimize CPU/RAM and battery usage.
 * **Full Box & Item Management:** Create, customize, and **delete any box** via the `⋯` menu or right-click. When removing an item from a Normal Box, choose whether to **move it back to the Desktop** or **remove it from the box list only** (with an optional *"Accept always"* setting).
-* **Multilingual Support:** Includes **197 languages** via `languages_data.py` with a fast, *searchable language picker*.
+* **Multilingual Support:** Includes **6 languages** via `languages_data.py` with a fast, *searchable language picker*.
 * **Persistent Storage & Auto-Start:** All boxes, notes, positions, and styles are saved to `Documents/DeskBoxels_Config.json`. Automatically registers in Windows startup (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 
 ---
@@ -68,7 +68,7 @@
 1. Open any box menu (`⋯`) and click **Settings...**.
 2. **Appearance Tab:** Change the box title, alignment, background style (*solid/gradient/rainbow/image*), opacity slider, and border animation.
 3. **Behavior Tab:** Toggle *Item Counter*, *Search Bar*, *Position Lock*, *Auto-Hide (Roll-up)*, *Snap to Grid*, and *Eco Mode*.
-4. **General Tab:** Search and switch between **197 languages**, reset the *"Accept always"* removal dialog, or **Export / Import** your `.json` backup configuration.
+4. **General Tab:** Search and switch between **6 languages**, reset the *"Accept always"* removal dialog, or **Export / Import** your `.json` backup configuration.
 
 ---
 
@@ -81,7 +81,7 @@ DeskBoxels/
 ├── assets/
 │   └── icon.png           # Source app icon (converted to icon.ico during build)
 ├── main.py                # Core PyQt6 app, boxes, dialogs, winreg auto-start & JSON config
-├── languages_data.py      # Translations catalog for 197 languages
+├── languages_data.py      # Translations catalog for 6 languages
 ├── installer.iss          # Inno Setup script (install & update without wiping user config)
 ├── LICENSE                # MIT License
 └── README.md
