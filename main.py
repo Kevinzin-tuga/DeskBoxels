@@ -40,6 +40,11 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+DEFAULT_FALLBACKS = {
+    "delete_box": "Delete Box",
+    "confirm_delete_box": "Delete '{title}'?",
+}
+
 try:
     from languages_data import TRANSLATIONS, BASE_EN
 except Exception:
@@ -906,7 +911,7 @@ class DeskBox(QWidget):
 
     def tr(self, key):
         lang_dict = TRANSLATIONS.get(self.app_manager.lang, BASE_EN)
-        return lang_dict.get(key, BASE_EN.get(key, key))
+        return lang_dict.get(key, BASE_EN.get(key, DEFAULT_FALLBACKS.get(key, key)))
 
     def get_display_title(self):
         dk = "recycle_title" if self.box_type == "recycle" else ("notes_title" if self.box_type == "notes" else "default_title")
