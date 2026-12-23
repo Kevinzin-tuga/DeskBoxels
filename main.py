@@ -143,6 +143,24 @@ def open_windows_recycle_bin():
             pass
 
 
+def ensure_autostart_windows():
+    if sys.platform != "win32":
+        return
+    try:
+        import winreg
+
+        exe_path = os.path.abspath(sys.argv[0])
+        if exe_path.lower().endswith(".exe"):
+            cmd = f'"{exe_path}"'
+        else:
+            cmd = f'"{sys.executable}" "{exe_path}"'
+        run_key = r"Software\Microsoft\Windows\CurrentVersion\Run"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_key, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, "DeskBoxels", 0, winreg.REG_SZ, cmd)
+    except Exception:
+        pass
+
+
 def load_config():
     if os.path.exists(CONFIG_FILE):
         try:
@@ -1191,6 +1209,7 @@ class DeskBox(QWidget):
 
 class DeskBoxelsApp:
     def __init__(self, qt_app):
+        ensure_autostart_windows()
         self.qt_app = qt_app
         self.config = load_config()
         self.lang = self.config.get("language", "en")
