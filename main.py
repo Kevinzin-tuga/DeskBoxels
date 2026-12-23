@@ -2,11 +2,12 @@ import colorsys
 import json
 import os
 import shutil
-import sys
 import subprocess
+import sys
 from PyQt6.QtCore import Qt, QPoint, QTimer, QRectF
 from PyQt6.QtGui import (
     QAction,
+    QBrush,
     QColor,
     QConicalGradient,
     QLinearGradient,
@@ -14,62 +15,55 @@ from PyQt6.QtGui import (
     QPainterPath,
     QPen,
     QPixmap,
-    QBrush,
 )
 from PyQt6.QtWidgets import (
     QApplication,
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QMenu,
-    QListWidget,
-    QListWidgetItem,
-    QInputDialog,
-    QDialog,
     QCheckBox,
-    QMessageBox,
-    QLineEdit,
-    QSlider,
     QComboBox,
+    QDialog,
     QFileDialog,
     QFormLayout,
-    QGroupBox,
+    QHBoxLayout,
+    QInputDialog,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QSlider,
+    QSystemTrayIcon,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
-# ==========================================
-# CORE LANGUAGES (English default, switchable live)
-# ==========================================
-TRANSLATIONS = {
-    "en": {
+try:
+    from languages_data import TRANSLATIONS, BASE_EN
+except Exception:
+    BASE_EN = {
         "name": "English",
         "default_title": "My Box",
+        "notes_title": "Notes",
         "recycle_title": "Recycle Bin",
         "new_box": "New Box",
-        "new_recycle_box": "New Recycle Bin Box",
+        "new_notes_box": "New Notes Box",
+        "new_recycle_box": "New Recycle Box",
         "new_folder": "New Folder",
         "new_file": "New Text File",
-        "customize": "Customize Box...",
+        "sort": "Sort",
+        "sort_name": "By Name",
+        "sort_type": "By Type",
+        "settings": "Settings...",
         "open_location": "Open File Location",
         "toggle_star": "Toggle Star (Favorite)",
         "remove_item": "Remove Item",
         "send_to_recycle": "Send to Recycle Bin",
         "open_recycle_bin": "Open Windows Recycle Bin",
-        "sort_name": "Sort by Name",
-        "sort_type": "Sort by Type",
-        "show_counter": "Show Item Counter",
-        "show_search": "Show Search Bar",
-        "lock_box": "Lock Position & Size",
-        "auto_hide": "Auto-Hide (Roll-up)",
-        "snap_grid": "Snap to Grid",
-        "eco_mode": "Eco Mode (Light)",
-        "adapt_wallpaper": "Adapt to Wallpaper",
-        "export_cfg": "Export Config...",
-        "import_cfg": "Import Config...",
-        "language": "Language",
         "collapse": "Collapse / Expand",
-        "close": "Close DeskBoxels",
+        "exit": "Exit DeskBoxels",
         "search_placeholder": "Search items...",
         "empty_hint": "Drag files, folders or apps here\n(Right-click for menu)",
         "recycle_hint": "Drag items here to send to\nWindows Recycle Bin",
@@ -88,263 +82,18 @@ TRANSLATIONS = {
         "dont_ask_again": "Accept always (don't ask again)",
         "error_title": "Error",
         "move_error": "Could not move item:\n{err}",
-        "picker_title": "Color Picker",
-        "copy_hex": "Copy",
+        "tour_title": "Welcome to DeskBoxels!",
+        "tour_text": "Drag files into a Box, double-click to collapse, and open Settings to customize.",
         "save": "Save",
-        "bg_mode": "Background Mode",
-        "bg_color": "Background Color",
-        "bg_color2": "Gradient Color 2",
-        "bg_image": "Background Image",
-        "choose_image": "Choose Image...",
-        "opacity": "Transparency (Opacity)",
-        "border_mode": "Border Mode",
-        "border_color": "Border Color",
-        "title_text": "Box Title",
-        "title_align": "Title Alignment",
-    },
-    "pt": {
-        "name": "Português",
-        "default_title": "A Minha Caixa",
-        "recycle_title": "Reciclagem",
-        "new_box": "Nova Caixa",
-        "new_recycle_box": "Nova Caixa de Reciclagem",
-        "new_folder": "Nova Pasta",
-        "new_file": "Novo Ficheiro de Texto",
-        "customize": "Personalizar Caixa...",
-        "open_location": "Abrir Localização do Ficheiro",
-        "toggle_star": "Marcar / Desmarcar Favorito",
-        "remove_item": "Remover Item",
-        "send_to_recycle": "Enviar para a Reciclagem",
-        "open_recycle_bin": "Abrir Reciclagem do Windows",
-        "sort_name": "Ordenar por Nome",
-        "sort_type": "Ordenar por Tipo",
-        "show_counter": "Mostrar Contador de Itens",
-        "show_search": "Mostrar Barra de Pesquisa",
-        "lock_box": "Bloquear Posição e Tamanho",
-        "auto_hide": "Auto-Esconder (Roll-up)",
-        "snap_grid": "Alinhamento Magnético (Grid)",
-        "eco_mode": "Modo Economia (Leve)",
-        "adapt_wallpaper": "Adaptar ao Fundo do Ecrã",
-        "export_cfg": "Exportar Configuração...",
-        "import_cfg": "Importar Configuração...",
-        "language": "Idioma",
-        "collapse": "Encolher / Expandir",
-        "close": "Fechar DeskBoxels",
-        "search_placeholder": "Pesquisar itens...",
-        "empty_hint": "Arrasta ficheiros, pastas ou apps aqui\n(Botão direito para menu)",
-        "recycle_hint": "Arrasta itens aqui para enviar\npara a Reciclagem do Windows",
-        "folder_prompt_title": "Nova Pasta",
-        "folder_prompt_label": "Nome da pasta:",
-        "file_prompt_title": "Novo Ficheiro de Texto",
-        "file_prompt_label": "Nome do ficheiro (ex.: notas.txt):",
-        "remove_dialog_title": "Remover da Caixa",
-        "remove_dialog_msg": "O que queres fazer com:\n{name}",
-        "move_desktop": "Colocar no Ambiente de Trabalho",
-        "remove_only": "Apenas Remover",
-        "cancel": "Cancelar",
-        "confirm_title": "Confirmar Ação",
-        "confirm_desktop": "Colocar '{name}' de volta no Ambiente de Trabalho?",
-        "confirm_remove_only": "Remover '{name}' desta Caixa?",
-        "dont_ask_again": "Aceitar sempre (não perguntar novamente)",
-        "error_title": "Erro",
-        "move_error": "Não foi possível mover o item:\n{err}",
-        "picker_title": "Seletor de Cores",
-        "copy_hex": "Copiar",
-        "save": "Guardar",
-        "bg_mode": "Modo do Fundo",
-        "bg_color": "Cor do Fundo",
-        "bg_color2": "Cor 2 (Degradê)",
-        "bg_image": "Imagem de Fundo",
-        "choose_image": "Escolher Imagem...",
-        "opacity": "Transparência (Opacidade)",
-        "border_mode": "Modo da Borda",
-        "border_color": "Cor da Borda",
-        "title_text": "Título da Caixa",
-        "title_align": "Alinhamento do Título",
-    },
-    "es": {
-        "name": "Español",
-        "default_title": "Mi Caja",
-        "recycle_title": "Papelera",
-        "new_box": "Nueva Caja",
-        "new_recycle_box": "Nueva Caja Papelera",
-        "new_folder": "Nueva Carpeta",
-        "new_file": "Nuevo Archivo de Texto",
-        "customize": "Personalizar Caja...",
-        "open_location": "Abrir Ubicación del Archivo",
-        "toggle_star": "Marcar / Desmarcar Favorito",
-        "remove_item": "Quitar Elemento",
-        "send_to_recycle": "Enviar a la Papelera",
-        "open_recycle_bin": "Abrir Papelera de Windows",
-        "sort_name": "Ordenar por Nombre",
-        "sort_type": "Ordenar por Tipo",
-        "show_counter": "Mostrar Contador de Elementos",
-        "show_search": "Mostrar Barra de Búsqueda",
-        "lock_box": "Bloquear Posición y Tamaño",
-        "auto_hide": "Auto-Ocultar (Roll-up)",
-        "snap_grid": "Ajustar a la Cuadrícula",
-        "eco_mode": "Modo Ahorro (Ligero)",
-        "adapt_wallpaper": "Adaptar al Fondo de Pantalla",
-        "export_cfg": "Exportar Configuración...",
-        "import_cfg": "Importar Configuración...",
-        "language": "Idioma",
-        "collapse": "Contraer / Expandir",
-        "close": "Cerrar DeskBoxels",
-        "search_placeholder": "Buscar elementos...",
-        "empty_hint": "Arrastra archivos, carpetas o apps aquí\n(Clic derecho para menú)",
-        "recycle_hint": "Arrastra elementos aquí para enviarlos\na la Papelera de Windows",
-        "folder_prompt_title": "Nueva Carpeta",
-        "folder_prompt_label": "Nombre de la carpeta:",
-        "file_prompt_title": "Nuevo Archivo de Texto",
-        "file_prompt_label": "Nombre del archivo (ej. notas.txt):",
-        "remove_dialog_title": "Quitar de la Caja",
-        "remove_dialog_msg": "¿Qué quieres hacer con:\n{name}",
-        "move_desktop": "Mover al Escritorio",
-        "remove_only": "Solo Quitar",
-        "cancel": "Cancelar",
-        "confirm_title": "Confirmar Acción",
-        "confirm_desktop": "¿Mover '{name}' de vuelta al Escritorio?",
-        "confirm_remove_only": "¿Quitar '{name}' de esta Caja?",
-        "dont_ask_again": "Aceptar siempre (no volver a preguntar)",
-        "error_title": "Error",
-        "move_error": "No se pudo mover el elemento:\n{err}",
-        "picker_title": "Selector de Color",
-        "copy_hex": "Copiar",
-        "save": "Guardar",
-        "bg_mode": "Modo de Fondo",
-        "bg_color": "Color de Fondo",
-        "bg_color2": "Color 2 (Degradado)",
-        "bg_image": "Imagen de Fondo",
-        "choose_image": "Elegir Imagen...",
-        "opacity": "Transparencia (Opacidad)",
-        "border_mode": "Modo de Borde",
-        "border_color": "Color de Borde",
-        "title_text": "Título de la Caja",
-        "title_align": "Alineación del Título",
-    },
-    "fr": {
-        "name": "Français",
-        "default_title": "Ma Boîte",
-        "recycle_title": "Corbeille",
-        "new_box": "Nouvelle Boîte",
-        "new_recycle_box": "Nouvelle Boîte Corbeille",
-        "new_folder": "Nouveau Dossier",
-        "new_file": "Nouveau Fichier Texte",
-        "customize": "Personnaliser la Boîte...",
-        "open_location": "Ouvrir l'Emplacement",
-        "toggle_star": "Ajouter / Retirer des Favoris",
-        "remove_item": "Retirer l'Élément",
-        "send_to_recycle": "Envoyer à la Corbeille",
-        "open_recycle_bin": "Ouvrir la Corbeille Windows",
-        "sort_name": "Trier par Nom",
-        "sort_type": "Trier par Type",
-        "show_counter": "Afficher le Compteur",
-        "show_search": "Afficher la Recherche",
-        "lock_box": "Verrouiller Position et Taille",
-        "auto_hide": "Masquage Automatique",
-        "snap_grid": "Aligner sur la Grille",
-        "eco_mode": "Mode Éco (Léger)",
-        "adapt_wallpaper": "Adapter au Fond d'Écran",
-        "export_cfg": "Exporter la Config...",
-        "import_cfg": "Importer la Config...",
-        "language": "Langue",
-        "collapse": "Réduire / Agrandir",
-        "close": "Fermer DeskBoxels",
-        "search_placeholder": "Rechercher...",
-        "empty_hint": "Glissez fichiers, dossiers ou apps ici\n(Clic droit pour le menu)",
-        "recycle_hint": "Glissez des éléments ici pour\nles envoyer à la Corbeille",
-        "folder_prompt_title": "Nouveau Dossier",
-        "folder_prompt_label": "Nom du dossier :",
-        "file_prompt_title": "Nouveau Fichier Texte",
-        "file_prompt_label": "Nom du fichier (ex. notes.txt) :",
-        "remove_dialog_title": "Retirer de la Boîte",
-        "remove_dialog_msg": "Que voulez-vous faire avec :\n{name}",
-        "move_desktop": "Déplacer sur le Bureau",
-        "remove_only": "Retirer Seulement",
-        "cancel": "Annuler",
-        "confirm_title": "Confirmer l'Action",
-        "confirm_desktop": "Déplacer '{name}' vers le Bureau ?",
-        "confirm_remove_only": "Retirer '{name}' de cette Boîte ?",
-        "dont_ask_again": "Toujours accepter (ne plus demander)",
-        "error_title": "Erreur",
-        "move_error": "Impossible de déplacer l'élément :\n{err}",
-        "picker_title": "Sélecteur de Couleur",
-        "copy_hex": "Copier",
-        "save": "Enregistrer",
-        "bg_mode": "Mode du Fond",
-        "bg_color": "Couleur du Fond",
-        "bg_color2": "Couleur 2 (Dégradé)",
-        "bg_image": "Image de Fond",
-        "choose_image": "Choisir une Image...",
-        "opacity": "Transparence (Opacité)",
-        "border_mode": "Mode de Bordure",
-        "border_color": "Couleur de Bordure",
-        "title_text": "Titre de la Boîte",
-        "title_align": "Alignement du Titre",
-    },
-    "de": {
-        "name": "Deutsch",
-        "default_title": "Meine Box",
-        "recycle_title": "Papierkorb",
-        "new_box": "Neue Box",
-        "new_recycle_box": "Neue Papierkorb-Box",
-        "new_folder": "Neuer Ordner",
-        "new_file": "Neue Textdatei",
-        "customize": "Box anpassen...",
-        "open_location": "Dateispeicherort öffnen",
-        "toggle_star": "Favorit umschalten",
-        "remove_item": "Element entfernen",
-        "send_to_recycle": "In den Papierkorb",
-        "open_recycle_bin": "Windows-Papierkorb öffnen",
-        "sort_name": "Nach Name sortieren",
-        "sort_type": "Nach Typ sortieren",
-        "show_counter": "Zähler anzeigen",
-        "show_search": "Suchleiste anzeigen",
-        "lock_box": "Position & Größe sperren",
-        "auto_hide": "Automatisch einklappen",
-        "snap_grid": "Am Raster ausrichten",
-        "eco_mode": "Eco-Modus (Leicht)",
-        "adapt_wallpaper": "An Hintergrund anpassen",
-        "export_cfg": "Config exportieren...",
-        "import_cfg": "Config importieren...",
-        "language": "Sprache",
-        "collapse": "Einklappen / Ausklappen",
-        "close": "DeskBoxels schließen",
-        "search_placeholder": "Suchen...",
-        "empty_hint": "Dateien, Ordner oder Apps hierher ziehen\n(Rechtsklick für Menü)",
-        "recycle_hint": "Elemente hierher ziehen, um sie in\nden Papierkorb zu verschieben",
-        "folder_prompt_title": "Neuer Ordner",
-        "folder_prompt_label": "Ordnername:",
-        "file_prompt_title": "Neue Textdatei",
-        "file_prompt_label": "Dateiname (z. B. notizen.txt):",
-        "remove_dialog_title": "Aus Box entfernen",
-        "remove_dialog_msg": "Was möchtest du tun mit:\n{name}",
-        "move_desktop": "Auf Desktop verschieben",
-        "remove_only": "Nur entfernen",
-        "cancel": "Abbrechen",
-        "confirm_title": "Aktion bestätigen",
-        "confirm_desktop": "'{name}' zurück auf den Desktop verschieben?",
-        "confirm_remove_only": "'{name}' aus dieser Box entfernen?",
-        "dont_ask_again": "Immer annehmen (nicht mehr fragen)",
-        "error_title": "Fehler",
-        "move_error": "Element konnte nicht verschoben werden:\n{err}",
-        "picker_title": "Farbwähler",
-        "copy_hex": "Kopieren",
-        "save": "Speichern",
-        "bg_mode": "Hintergrund-Modus",
-        "bg_color": "Hintergrundfarbe",
-        "bg_color2": "Farbe 2 (Verlauf)",
-        "bg_image": "Hintergrundbild",
-        "choose_image": "Bild wählen...",
-        "opacity": "Transparenz (Deckkraft)",
-        "border_mode": "Rahmen-Modus",
-        "border_color": "Rahmenfarbe",
-        "title_text": "Box-Titel",
-        "title_align": "Titel-Ausrichtung",
-    },
-}
+        "copy_hex": "Copy",
+        "picker_title": "Color Picker",
+        "language": "Language",
+        "search_language": "Type a language name or code...",
+        "select_language": "Select Language",
+    }
+    TRANSLATIONS = {"en": dict(BASE_EN)}
 
-CONFIG_FILE = "deskboxels_config.json"
+CONFIG_FILE = os.path.join(os.path.expanduser("~"), "Documents", "DeskBoxels_Config.json")
 
 
 def get_desktop_dir():
@@ -365,7 +114,6 @@ def unique_dest_path(folder, filename):
 
 
 def send_to_windows_recycle_bin(path):
-    """Envia um ficheiro/pasta para a Reciclagem do Windows de forma segura."""
     norm = os.path.normpath(path)
     if sys.platform == "win32":
         try:
@@ -410,12 +158,14 @@ def load_config():
         "always_remove_mode": None,
         "snap_grid": False,
         "eco_mode": False,
+        "tour_shown": False,
         "boxes": [],
     }
 
 
 def save_config(cfg):
     try:
+        os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
         with open(CONFIG_FILE, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2, ensure_ascii=False)
     except Exception:
@@ -423,13 +173,84 @@ def save_config(cfg):
 
 
 # ==========================================
-# SELETOR DE CORES VISUAL (HEX / RGB / CMYK / HSV / HSL)
+# LANGUAGE SEARCH DIALOG (SINGLE LANGUAGE PICKER)
+# ==========================================
+class LanguageSearchDialog(QDialog):
+    def __init__(self, parent, current_lang="en"):
+        super().__init__(parent)
+        self.selected_lang = current_lang
+        t = TRANSLATIONS.get(current_lang, BASE_EN)
+        self.setWindowTitle(f"{t.get('select_language', 'Select Language')} ({len(TRANSLATIONS)})")
+        self.setMinimumSize(380, 420)
+        self.setStyleSheet("""
+            QDialog { background-color: #1b1c22; color: white; font-family: "Segoe UI"; }
+            QLineEdit {
+                background: #272934; color: white; border: 1px solid #404354;
+                border-radius: 6px; padding: 7px 10px; font-size: 12px;
+            }
+            QListWidget {
+                background: #22242d; color: white; border: 1px solid #353745;
+                border-radius: 6px; font-size: 12px;
+            }
+            QListWidget::item { padding: 6px 8px; }
+            QListWidget::item:selected { background: #3a7bd5; color: white; }
+            QPushButton {
+                background: #2d303c; color: white; border: 1px solid #46495c;
+                border-radius: 6px; padding: 6px 14px;
+            }
+            QPushButton:hover { background: #3a7bd5; border-color: #3a7bd5; }
+        """)
+
+        layout = QVBoxLayout(self)
+        self.search_box = QLineEdit()
+        self.search_box.setPlaceholderText(t.get("search_language", "Type a language name or code..."))
+        self.search_box.textChanged.connect(self._populate)
+        layout.addWidget(self.search_box)
+
+        self.lang_list = QListWidget()
+        self.lang_list.itemDoubleClicked.connect(self._confirm_selection)
+        layout.addWidget(self.lang_list)
+
+        btns = QHBoxLayout()
+        btn_ok = QPushButton(t.get("save", "Save"))
+        btn_cancel = QPushButton(t.get("cancel", "Cancel"))
+        btn_ok.clicked.connect(self._confirm_selection)
+        btn_cancel.clicked.connect(self.reject)
+        btns.addStretch()
+        btns.addWidget(btn_ok)
+        btns.addWidget(btn_cancel)
+        layout.addLayout(btns)
+
+        self._populate("")
+
+    def _populate(self, query):
+        q = query.strip().lower()
+        self.lang_list.clear()
+        for code, data in TRANSLATIONS.items():
+            label = data.get("name", code)
+            display = f"{label} ({code})"
+            if not q or q in label.lower() or q in code.lower():
+                item = QListWidgetItem(display)
+                item.setData(Qt.ItemDataRole.UserRole, code)
+                self.lang_list.addItem(item)
+                if code == self.selected_lang:
+                    self.lang_list.setCurrentItem(item)
+
+    def _confirm_selection(self):
+        cur = self.lang_list.currentItem()
+        if cur:
+            self.selected_lang = cur.data(Qt.ItemDataRole.UserRole)
+            self.accept()
+
+
+# ==========================================
+# COLOR PICKER
 # ==========================================
 class SatValSquare(QWidget):
     def __init__(self, picker):
         super().__init__()
         self.picker = picker
-        self.setMinimumSize(240, 180)
+        self.setMinimumSize(220, 160)
         self.hue = 0.12
         self.sat = 0.99
         self.val = 0.99
@@ -437,18 +258,17 @@ class SatValSquare(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         rect = self.rect()
-        base = QColor.fromHsvF(self.hue, 1.0, 1.0)
-        painter.fillRect(rect, base)
+        painter.fillRect(rect, QColor.fromHsvF(self.hue, 1.0, 1.0))
 
-        grad_white = QLinearGradient(0, 0, rect.width(), 0)
-        grad_white.setColorAt(0, QColor(255, 255, 255, 255))
-        grad_white.setColorAt(1, QColor(255, 255, 255, 0))
-        painter.fillRect(rect, grad_white)
+        grad_w = QLinearGradient(0, 0, rect.width(), 0)
+        grad_w.setColorAt(0, QColor(255, 255, 255, 255))
+        grad_w.setColorAt(1, QColor(255, 255, 255, 0))
+        painter.fillRect(rect, grad_w)
 
-        grad_black = QLinearGradient(0, 0, 0, rect.height())
-        grad_black.setColorAt(0, QColor(0, 0, 0, 0))
-        grad_black.setColorAt(1, QColor(0, 0, 0, 255))
-        painter.fillRect(rect, grad_black)
+        grad_b = QLinearGradient(0, 0, 0, rect.height())
+        grad_b.setColorAt(0, QColor(0, 0, 0, 0))
+        grad_b.setColorAt(1, QColor(0, 0, 0, 255))
+        painter.fillRect(rect, grad_b)
 
         x = int(self.sat * rect.width())
         y = int((1.0 - self.val) * rect.height())
@@ -456,10 +276,8 @@ class SatValSquare(QWidget):
         painter.drawEllipse(QPoint(x, y), 7, 7)
 
     def _pick(self, pos):
-        w = max(1, self.width())
-        h = max(1, self.height())
-        self.sat = max(0.0, min(1.0, pos.x() / w))
-        self.val = max(0.0, min(1.0, 1.0 - (pos.y() / h)))
+        self.sat = max(0.0, min(1.0, pos.x() / max(1, self.width())))
+        self.val = max(0.0, min(1.0, 1.0 - pos.y() / max(1, self.height())))
         self.update()
         self.picker.sync_from_hsv()
 
@@ -478,259 +296,306 @@ class RichColorPickerDialog(QDialog):
         self.setStyleSheet("""
             QDialog { background-color: #1c1d22; color: white; }
             QLabel { color: #d6d8e0; font-family: "Segoe UI"; font-size: 11px; }
-            QLineEdit {
-                background-color: #262830; color: white;
-                border: 1px solid #3c3f4c; border-radius: 6px; padding: 5px;
-                font-family: "Segoe UI"; font-size: 12px;
-            }
-            QPushButton {
-                background-color: #2d303a; color: white;
-                border: 1px solid #444757; border-radius: 6px; padding: 6px 12px;
-            }
-            QPushButton:hover { background-color: #3a7bd5; border-color: #3a7bd5; }
+            QLineEdit { background: #262830; color: white; border: 1px solid #3c3f4c; border-radius: 6px; padding: 5px; }
+            QPushButton { background: #2d303a; color: white; border: 1px solid #444757; border-radius: 6px; padding: 6px 12px; }
+            QPushButton:hover { background: #3a7bd5; border-color: #3a7bd5; }
         """)
-        self.selected_color = QColor(initial_hex)
-        if not self.selected_color.isValid():
-            self.selected_color = QColor("#fcba03")
+        c = QColor(initial_hex)
+        if not c.isValid():
+            c = QColor("#fcba03")
+        self.selected_color = c
 
         layout = QVBoxLayout(self)
-        top_row = QHBoxLayout()
-
+        top = QHBoxLayout()
         self.preview = QLabel()
-        self.preview.setFixedSize(95, 180)
-        top_row.addWidget(self.preview)
+        self.preview.setFixedSize(80, 160)
+        top.addWidget(self.preview)
 
-        self.sv_square = SatValSquare(self)
-        h, s, v, _ = self.selected_color.getHsvF()
-        self.sv_square.hue = max(0.0, h)
-        self.sv_square.sat = s
-        self.sv_square.val = v
-        top_row.addWidget(self.sv_square)
-        layout.addLayout(top_row)
+        self.sv = SatValSquare(self)
+        h, s, v, _ = c.getHsvF()
+        self.sv.hue, self.sv.sat, self.sv.val = max(0.0, h), s, v
+        top.addWidget(self.sv)
+        layout.addLayout(top)
 
         self.hue_slider = QSlider(Qt.Orientation.Horizontal)
         self.hue_slider.setRange(0, 359)
         self.hue_slider.setValue(int(max(0.0, h) * 359))
-        self.hue_slider.setStyleSheet("""
-            QSlider::groove:horizontal {
-                height: 10px; border-radius: 5px;
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #ff0000, stop:0.17 #ffff00, stop:0.33 #00ff00,
-                    stop:0.5 #00ffff, stop:0.67 #0000ff, stop:0.83 #ff00ff, stop:1 #ff0000);
-            }
-            QSlider::handle:horizontal {
-                width: 16px; height: 16px; margin: -4px 0;
-                border-radius: 8px; background: white; border: 2px solid #fcba03;
-            }
-        """)
-        self.hue_slider.valueChanged.connect(self.on_hue_change)
+        self.hue_slider.valueChanged.connect(self._on_hue)
         layout.addWidget(self.hue_slider)
 
-        hex_row = QHBoxLayout()
+        hx_row = QHBoxLayout()
         self.hex_edit = QLineEdit()
-        self.hex_edit.editingFinished.connect(self.on_hex_edited)
+        self.hex_edit.editingFinished.connect(self._on_hex)
         copy_btn = QPushButton(copy_text)
         copy_btn.clicked.connect(lambda: QApplication.clipboard().setText(self.hex_edit.text()))
-        hex_row.addWidget(QLabel("HEX:"))
-        hex_row.addWidget(self.hex_edit)
-        hex_row.addWidget(copy_btn)
-        layout.addLayout(hex_row)
+        hx_row.addWidget(QLabel("HEX:"))
+        hx_row.addWidget(self.hex_edit)
+        hx_row.addWidget(copy_btn)
+        layout.addLayout(hx_row)
 
-        vals_row = QHBoxLayout()
-        self.lbl_rgb = QLabel()
-        self.lbl_cmyk = QLabel()
-        self.lbl_hsv = QLabel()
-        self.lbl_hsl = QLabel()
-        for lbl in (self.lbl_rgb, self.lbl_cmyk, self.lbl_hsv, self.lbl_hsl):
-            lbl.setStyleSheet("background:#262830; border:1px solid #3c3f4c; border-radius:6px; padding:6px;")
-            vals_row.addWidget(lbl)
-        layout.addLayout(vals_row)
+        self.vals_lbl = QLabel()
+        layout.addWidget(self.vals_lbl)
 
-        btn_row = QHBoxLayout()
-        btn_ok = QPushButton("OK")
-        btn_cancel = QPushButton("Cancel")
-        btn_ok.clicked.connect(self.accept)
-        btn_cancel.clicked.connect(self.reject)
-        btn_row.addStretch()
-        btn_row.addWidget(btn_ok)
-        btn_row.addWidget(btn_cancel)
-        layout.addLayout(btn_row)
-
+        btns = QHBoxLayout()
+        ok = QPushButton("OK")
+        cancel = QPushButton("Cancel")
+        ok.clicked.connect(self.accept)
+        cancel.clicked.connect(self.reject)
+        btns.addStretch()
+        btns.addWidget(ok)
+        btns.addWidget(cancel)
+        layout.addLayout(btns)
         self.sync_from_hsv()
 
-    def on_hue_change(self, val):
-        self.sv_square.hue = val / 359.0
-        self.sv_square.update()
+    def _on_hue(self, val):
+        self.sv.hue = val / 359.0
+        self.sv.update()
         self.sync_from_hsv()
 
-    def on_hex_edited(self):
+    def _on_hex(self):
         c = QColor(self.hex_edit.text().strip())
         if c.isValid():
             h, s, v, _ = c.getHsvF()
-            self.sv_square.hue = max(0.0, h)
-            self.sv_square.sat = s
-            self.sv_square.val = v
+            self.sv.hue, self.sv.sat, self.sv.val = max(0.0, h), s, v
             self.hue_slider.blockSignals(True)
             self.hue_slider.setValue(int(max(0.0, h) * 359))
             self.hue_slider.blockSignals(False)
-            self.sv_square.update()
+            self.sv.update()
             self.sync_from_hsv()
 
     def sync_from_hsv(self):
-        c = QColor.fromHsvF(self.sv_square.hue, self.sv_square.sat, self.sv_square.val)
+        c = QColor.fromHsvF(self.sv.hue, self.sv.sat, self.sv.val)
         self.selected_color = c
         self.preview.setStyleSheet(f"background-color: {c.name()}; border-radius: 6px;")
         self.hex_edit.setText(c.name())
         r, g, b = c.red(), c.green(), c.blue()
-        self.lbl_rgb.setText(f"RGB\n{r}, {g}, {b}")
-
         k = 1 - max(r / 255, g / 255, b / 255)
-        if k < 1:
-            cy = (1 - r / 255 - k) / (1 - k)
-            mg = (1 - g / 255 - k) / (1 - k)
-            yw = (1 - b / 255 - k) / (1 - k)
-        else:
-            cy = mg = yw = 0
-        self.lbl_cmyk.setText(f"CMYK\n{int(cy*100)}%, {int(mg*100)}%, {int(yw*100)}%, {int(k*100)}%")
-
+        cy = (1 - r / 255 - k) / (1 - k) if k < 1 else 0
+        mg = (1 - g / 255 - k) / (1 - k) if k < 1 else 0
+        yw = (1 - b / 255 - k) / (1 - k) if k < 1 else 0
         h, s, v, _ = c.getHsv()
-        self.lbl_hsv.setText(f"HSV\n{max(0,h)}°, {int(s/2.55)}%, {int(v/2.55)}%")
-
         hl, ls, ll = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-        self.lbl_hsl.setText(f"HSL\n{int(hl*360)}°, {int(ll*100)}%, {int(ls*100)}%")
+        self.vals_lbl.setText(
+            f"RGB: {r}, {g}, {b}  |  CMYK: {int(cy*100)}%, {int(mg*100)}%, {int(yw*100)}%, {int(k*100)}%\n"
+            f"HSV: {max(0,h)}°, {int(s/2.55)}%, {int(v/2.55)}%  |  HSL: {int(hl*360)}°, {int(ll*100)}%, {int(ls*100)}%"
+        )
 
 
 # ==========================================
-# DIÁLOGO DE PERSONALIZAÇÃO DA BOXEL
+# SETTINGS DIALOG
 # ==========================================
-class CustomizeBoxDialog(QDialog):
+class SettingsDialog(QDialog):
     def __init__(self, box):
         super().__init__(box)
         self.box = box
-        self.setWindowTitle(box.tr("customize"))
+        self.mgr = box.app_manager
+        self.cfg = dict(box.style_cfg)
+        self.temp_lang = self.mgr.lang
+        self.setWindowTitle(f"DeskBoxels — {box.tr('settings')}")
+        self.setMinimumSize(460, 420)
         self.setStyleSheet("""
-            QDialog { background-color: #1e1e24; color: white; }
-            QLabel, QCheckBox { color: #e2e2ee; font-family: "Segoe UI"; font-size: 12px; }
+            QDialog { background-color: #1b1c22; color: white; font-family: "Segoe UI"; }
+            QTabWidget::pane { border: 1px solid #353745; border-radius: 8px; padding: 10px; }
+            QTabBar::tab {
+                background: #252730; color: #c8cbd8; padding: 8px 16px;
+                border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 4px;
+            }
+            QTabBar::tab:selected { background: #3a7bd5; color: white; }
+            QLabel { color: #e2e4ee; font-size: 12px; }
+            QLabel#desc { color: #969ab0; font-size: 11px; margin-bottom: 6px; }
+            QCheckBox { color: #e8eaf2; font-size: 12px; }
             QLineEdit, QComboBox {
-                background: #2b2b34; color: white; border: 1px solid #454554;
+                background: #272934; color: white; border: 1px solid #404354;
                 border-radius: 6px; padding: 5px;
             }
             QPushButton {
-                background: #2e2e3a; color: white; border: 1px solid #454554;
-                border-radius: 6px; padding: 6px 12px;
+                background: #2d303c; color: white; border: 1px solid #46495c;
+                border-radius: 6px; padding: 6px 14px;
             }
-            QPushButton:hover { background: #3a7bd5; }
+            QPushButton:hover { background: #3a7bd5; border-color: #3a7bd5; }
         """)
-        self.cfg = dict(box.style_cfg)
-        form = QFormLayout(self)
 
+        main = QVBoxLayout(self)
+        tabs = QTabWidget()
+
+        t_app = QWidget()
+        f_app = QFormLayout(t_app)
         self.title_edit = QLineEdit(box.raw_title or "")
-        form.addRow(box.tr("title_text"), self.title_edit)
+        f_app.addRow("Box Title:", self.title_edit)
 
         self.align_combo = QComboBox()
         self.align_combo.addItems(["left", "center", "right"])
         self.align_combo.setCurrentText(self.cfg.get("title_align", "left"))
-        form.addRow(box.tr("title_align"), self.align_combo)
+        f_app.addRow("Title Alignment:", self.align_combo)
 
         self.bg_mode = QComboBox()
         self.bg_mode.addItems(["solid", "gradient", "rainbow", "image"])
         self.bg_mode.setCurrentText(self.cfg.get("bg_mode", "solid"))
-        form.addRow(box.tr("bg_mode"), self.bg_mode)
+        f_app.addRow("Background Style:", self.bg_mode)
 
-        btn_bg1 = QPushButton(self.cfg.get("bg_color", "#18181e"))
-        btn_bg1.clicked.connect(lambda: self._pick_color("bg_color", btn_bg1))
-        form.addRow(box.tr("bg_color"), btn_bg1)
+        b_c1 = QPushButton(self.cfg.get("bg_color", "#18181e"))
+        b_c1.clicked.connect(lambda: self._pick("bg_color", b_c1))
+        f_app.addRow("Background Color:", b_c1)
 
-        btn_bg2 = QPushButton(self.cfg.get("bg_color2", "#2d2a4a"))
-        btn_bg2.clicked.connect(lambda: self._pick_color("bg_color2", btn_bg2))
-        form.addRow(box.tr("bg_color2"), btn_bg2)
+        b_c2 = QPushButton(self.cfg.get("bg_color2", "#282644"))
+        b_c2.clicked.connect(lambda: self._pick("bg_color2", b_c2))
+        f_app.addRow("Gradient Color 2:", b_c2)
 
-        btn_img = QPushButton(box.tr("choose_image"))
-        btn_img.clicked.connect(self._pick_image)
-        form.addRow(box.tr("bg_image"), btn_img)
+        b_img = QPushButton("Choose Image...")
+        b_img.clicked.connect(self._pick_img)
+        f_app.addRow("Background Image:", b_img)
 
         self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
         self.opacity_slider.setRange(25, 255)
-        self.opacity_slider.setValue(int(self.cfg.get("opacity", 190)))
-        form.addRow(box.tr("opacity"), self.opacity_slider)
+        self.opacity_slider.setValue(int(self.cfg.get("opacity", 170)))
+        f_app.addRow("Opacity (Transparency):", self.opacity_slider)
 
         self.border_mode = QComboBox()
         self.border_mode.addItems(["solid", "rainbow", "rotating_rainbow"])
         self.border_mode.setCurrentText(self.cfg.get("border_mode", "solid"))
-        form.addRow(box.tr("border_mode"), self.border_mode)
+        f_app.addRow("Border Style:", self.border_mode)
 
-        btn_border = QPushButton(self.cfg.get("border_color", "#555568"))
-        btn_border.clicked.connect(lambda: self._pick_color("border_color", btn_border))
-        form.addRow(box.tr("border_color"), btn_border)
+        b_bc = QPushButton(self.cfg.get("border_color", "#4e4f62"))
+        b_bc.clicked.connect(lambda: self._pick("border_color", b_bc))
+        f_app.addRow("Border Color:", b_bc)
+        tabs.addTab(t_app, "Appearance")
 
-        self.adapt_cb = QCheckBox(box.tr("adapt_wallpaper"))
-        self.adapt_cb.setChecked(bool(self.cfg.get("adapt_wallpaper", False)))
-        form.addRow(self.adapt_cb)
+        t_beh = QWidget()
+        v_beh = QVBoxLayout(t_beh)
 
-        btn_row = QHBoxLayout()
+        def add_opt(cb, desc):
+            v_beh.addWidget(cb)
+            lbl = QLabel(desc)
+            lbl.setObjectName("desc")
+            lbl.setWordWrap(True)
+            v_beh.addWidget(lbl)
+
+        self.cb_counter = QCheckBox("Show item counter in title")
+        self.cb_counter.setChecked(self.mgr.show_counter)
+        add_opt(self.cb_counter, "Displays how many items are inside each Box, e.g. My Box (4).")
+
+        self.cb_search = QCheckBox("Show search bar inside this Box")
+        self.cb_search.setChecked(box.show_search)
+        add_opt(self.cb_search, "Adds a quick filter bar to find files inside large boxes.")
+
+        self.cb_lock = QCheckBox("Lock position & size")
+        self.cb_lock.setChecked(box.is_locked)
+        add_opt(self.cb_lock, "Prevents moving this Box by accident when clicking or dragging.")
+
+        self.cb_autohide = QCheckBox("Auto-Hide (Roll-up)")
+        self.cb_autohide.setChecked(box.auto_hide)
+        add_opt(self.cb_autohide, "Rolls the Box up automatically when you move the mouse away.")
+
+        self.cb_snap = QCheckBox("Snap to Grid")
+        self.cb_snap.setChecked(self.mgr.snap_grid)
+        add_opt(self.cb_snap, "Aligns boxes to a clean invisible grid while dragging.")
+
+        self.cb_eco = QCheckBox("Eco Mode (Low CPU/RAM)")
+        self.cb_eco.setChecked(self.mgr.eco_mode)
+        add_opt(self.cb_eco, "Disables border animations to save battery and CPU on older PCs.")
+        v_beh.addStretch()
+        tabs.addTab(t_beh, "Behavior")
+
+        t_gen = QWidget()
+        f_gen = QFormLayout(t_gen)
+        lang_name = TRANSLATIONS.get(self.temp_lang, BASE_EN).get("name", self.temp_lang)
+        self.btn_lang = QPushButton(f"{lang_name} ({self.temp_lang})")
+        self.btn_lang.clicked.connect(self._open_lang_picker)
+        f_gen.addRow(f"{box.tr('language')}:", self.btn_lang)
+
+        btn_reset_ask = QPushButton("Reset 'Accept Always' Remove Choice")
+        btn_reset_ask.clicked.connect(self._reset_remove_mode)
+        f_gen.addRow("Removal Dialog:", btn_reset_ask)
+
+        btn_exp = QPushButton("Export Config (.json)")
+        btn_exp.clicked.connect(self.mgr.export_config)
+        f_gen.addRow("Backup:", btn_exp)
+
+        btn_imp = QPushButton("Import Config (.json)")
+        btn_imp.clicked.connect(self.mgr.import_config)
+        f_gen.addRow("Restore:", btn_imp)
+
+        btn_tour = QPushButton("Show Quick Tour")
+        btn_tour.clicked.connect(self.mgr.show_tour)
+        f_gen.addRow("Help:", btn_tour)
+        tabs.addTab(t_gen, "General")
+
+        main.addWidget(tabs)
+
+        btns = QHBoxLayout()
         btn_save = QPushButton(box.tr("save"))
         btn_cancel = QPushButton(box.tr("cancel"))
         btn_save.clicked.connect(self.accept)
         btn_cancel.clicked.connect(self.reject)
-        btn_row.addStretch()
-        btn_row.addWidget(btn_save)
-        btn_row.addWidget(btn_cancel)
-        form.addRow(btn_row)
+        btns.addStretch()
+        btns.addWidget(btn_save)
+        btns.addWidget(btn_cancel)
+        main.addLayout(btns)
 
-    def _pick_color(self, key, btn):
-        dlg = RichColorPickerDialog(
-            self,
-            initial_hex=self.cfg.get(key, "#fcba03"),
-            title=self.box.tr("picker_title"),
-            copy_text=self.box.tr("copy_hex"),
-        )
+    def _open_lang_picker(self):
+        dlg = LanguageSearchDialog(self, self.temp_lang)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self.temp_lang = dlg.selected_lang
+            lbl = TRANSLATIONS.get(self.temp_lang, BASE_EN).get("name", self.temp_lang)
+            self.btn_lang.setText(f"{lbl} ({self.temp_lang})")
+
+    def _pick(self, key, btn):
+        dlg = RichColorPickerDialog(self, self.cfg.get(key, "#fcba03"), self.box.tr("picker_title"), self.box.tr("copy_hex"))
         if dlg.exec() == QDialog.DialogCode.Accepted:
             hx = dlg.selected_color.name()
             self.cfg[key] = hx
             btn.setText(hx)
 
-    def _pick_image(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, self.box.tr("choose_image"), "", "Images (*.png *.jpg *.jpeg *.webp *.bmp)"
-        )
+    def _pick_img(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Choose Image", "", "Images (*.png *.jpg *.jpeg *.webp *.bmp)")
         if path:
             self.cfg["bg_image"] = path
             self.bg_mode.setCurrentText("image")
 
-    def apply_to_box(self):
+    def _reset_remove_mode(self):
+        self.mgr.always_remove_mode = None
+        self.mgr.save_state()
+        QMessageBox.information(self, "DeskBoxels", "Removal confirmation dialog has been re-enabled.")
+
+    def apply_changes(self):
         self.box.raw_title = self.title_edit.text().strip() or None
         self.cfg["title_align"] = self.align_combo.currentText()
         self.cfg["bg_mode"] = self.bg_mode.currentText()
         self.cfg["opacity"] = self.opacity_slider.value()
         self.cfg["border_mode"] = self.border_mode.currentText()
-        self.cfg["adapt_wallpaper"] = self.adapt_cb.isChecked()
         self.box.style_cfg = self.cfg
+        self.box.show_search = self.cb_search.isChecked()
+        self.box.is_locked = self.cb_lock.isChecked()
+        self.box.auto_hide = self.cb_autohide.isChecked()
         self.box.load_bg_pixmap()
-        self.box.refresh_ui()
-        self.box.update()
+
+        self.mgr.show_counter = self.cb_counter.isChecked()
+        self.mgr.snap_grid = self.cb_snap.isChecked()
+        self.mgr.eco_mode = self.cb_eco.isChecked()
+        self.mgr.lang = self.temp_lang
+
+        for b in self.mgr.boxes:
+            b.refresh_ui()
+            b.update()
+        self.mgr.save_state()
 
 
 # ==========================================
-# DIÁLOGO DE REMOVER (Desktop / Remover + Aceitar sempre)
+# REMOVE CHOICE DIALOG
 # ==========================================
 class RemoveChoiceDialog(QDialog):
     def __init__(self, parent_box, item_name):
         super().__init__(parent_box)
         self.parent_box = parent_box
         self.chosen_mode = None
-
         self.setWindowTitle(parent_box.tr("remove_dialog_title"))
         self.setStyleSheet("""
-            QDialog { background-color: #1e1e24; color: white; }
-            QLabel { color: white; font-family: "Segoe UI"; font-size: 12px; }
-            QCheckBox { color: #d0d0dc; font-family: "Segoe UI"; font-size: 11px; }
-            QPushButton {
-                background-color: #2e2e38; color: white;
-                border: 1px solid #454554; border-radius: 6px; padding: 7px 14px;
-            }
-            QPushButton:hover { background-color: #3a7bd5; border-color: #3a7bd5; }
+            QDialog { background-color: #1e1e24; color: white; font-family: "Segoe UI"; }
+            QLabel { color: white; font-size: 12px; }
+            QCheckBox { color: #d0d0dc; font-size: 11px; }
+            QPushButton { background: #2e2e38; color: white; border: 1px solid #454554; border-radius: 6px; padding: 7px 14px; }
+            QPushButton:hover { background: #3a7bd5; border-color: #3a7bd5; }
         """)
-
         layout = QVBoxLayout(self)
         msg = QLabel(parent_box.tr("remove_dialog_msg").format(name=item_name))
         msg.setWordWrap(True)
@@ -739,31 +604,29 @@ class RemoveChoiceDialog(QDialog):
         self.dont_ask_cb = QCheckBox(parent_box.tr("dont_ask_again"))
         layout.addWidget(self.dont_ask_cb)
 
-        btn_row = QHBoxLayout()
-        btn_desktop = QPushButton(parent_box.tr("move_desktop"))
-        btn_remove = QPushButton(parent_box.tr("remove_only"))
-        btn_cancel = QPushButton(parent_box.tr("cancel"))
-
-        btn_desktop.clicked.connect(lambda: self._pick("desktop"))
-        btn_remove.clicked.connect(lambda: self._pick("remove_only"))
-        btn_cancel.clicked.connect(self.reject)
-
-        btn_row.addWidget(btn_desktop)
-        btn_row.addWidget(btn_remove)
-        btn_row.addWidget(btn_cancel)
-        layout.addLayout(btn_row)
+        btns = QHBoxLayout()
+        b_desk = QPushButton(parent_box.tr("move_desktop"))
+        b_rem = QPushButton(parent_box.tr("remove_only"))
+        b_can = QPushButton(parent_box.tr("cancel"))
+        b_desk.clicked.connect(lambda: self._pick("desktop"))
+        b_rem.clicked.connect(lambda: self._pick("remove_only"))
+        b_can.clicked.connect(self.reject)
+        btns.addWidget(b_desk)
+        btns.addWidget(b_rem)
+        btns.addWidget(b_can)
+        layout.addLayout(btns)
 
     def _pick(self, mode):
-        item_name = self.parent_box.pending_remove_name
-        confirm_text = (
-            self.parent_box.tr("confirm_desktop").format(name=item_name)
+        name = self.parent_box.pending_remove_name
+        txt = (
+            self.parent_box.tr("confirm_desktop").format(name=name)
             if mode == "desktop"
-            else self.parent_box.tr("confirm_remove_only").format(name=item_name)
+            else self.parent_box.tr("confirm_remove_only").format(name=name)
         )
         ans = QMessageBox.question(
             self,
             self.parent_box.tr("confirm_title"),
-            confirm_text,
+            txt,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
         )
@@ -776,7 +639,7 @@ class RemoveChoiceDialog(QDialog):
 
 
 # ==========================================
-# LISTA COM DRAG & DROP + MENU DO ITEM
+# DROP LIST
 # ==========================================
 class DropListWidget(QListWidget):
     def __init__(self, parent_box):
@@ -784,7 +647,6 @@ class DropListWidget(QListWidget):
         self.parent_box = parent_box
         self.setAcceptDrops(True)
         self.viewport().setAcceptDrops(True)
-        self.setDropIndicatorShown(True)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self.on_item_menu)
         self.itemDoubleClicked.connect(self.open_item)
@@ -828,49 +690,34 @@ class DropListWidget(QListWidget):
         if not item:
             self.parent_box.show_menu(self.mapToGlobal(pos))
             return
-
         path = item.data(Qt.ItemDataRole.UserRole)
         menu = QMenu(self)
         menu.setStyleSheet("""
-            QMenu {
-                background-color: #202026; color: white;
-                border: 1px solid #3c3c46; border-radius: 8px; padding: 4px;
-            }
-            QMenu::item { padding: 6px 18px; border-radius: 4px; }
-            QMenu::item:selected { background-color: #3a7bd5; }
+            QMenu { background:#202026; color:white; border:1px solid #3c3c46; border-radius:8px; padding:4px; }
+            QMenu::item { padding:6px 18px; border-radius:4px; }
+            QMenu::item:selected { background:#3a7bd5; }
         """)
+        a_loc = QAction(self.parent_box.tr("open_location"), self)
+        a_loc.triggered.connect(lambda: os.startfile(os.path.dirname(path)) if path and os.path.exists(path) else None)
+        menu.addAction(a_loc)
 
-        act_loc = QAction(self.parent_box.tr("open_location"), self)
-        act_loc.triggered.connect(lambda: self.open_location(path))
-        menu.addAction(act_loc)
-
-        act_star = QAction(self.parent_box.tr("toggle_star"), self)
-        act_star.triggered.connect(lambda: self.parent_box.toggle_star(path))
-        menu.addAction(act_star)
-
+        a_star = QAction(self.parent_box.tr("toggle_star"), self)
+        a_star.triggered.connect(lambda: self.parent_box.toggle_star(path))
+        menu.addAction(a_star)
         menu.addSeparator()
 
-        act_recycle = QAction(self.parent_box.tr("send_to_recycle"), self)
-        act_recycle.triggered.connect(lambda: self.parent_box.recycle_item(item))
-        menu.addAction(act_recycle)
+        a_rec = QAction(self.parent_box.tr("send_to_recycle"), self)
+        a_rec.triggered.connect(lambda: self.parent_box.recycle_item(item))
+        menu.addAction(a_rec)
 
-        act_remove = QAction(self.parent_box.tr("remove_item"), self)
-        act_remove.triggered.connect(lambda: self.parent_box.handle_remove_item(item))
-        menu.addAction(act_remove)
-
+        a_rem = QAction(self.parent_box.tr("remove_item"), self)
+        a_rem.triggered.connect(lambda: self.parent_box.handle_remove_item(item))
+        menu.addAction(a_rem)
         menu.exec(self.mapToGlobal(pos))
-
-    def open_location(self, path):
-        if path and os.path.exists(path):
-            folder = os.path.dirname(path)
-            try:
-                os.startfile(folder)
-            except Exception:
-                pass
 
 
 # ==========================================
-# BOXEL PRINCIPAL (CUSTOM PINTURA + RECURSOS)
+# DESKBOX (Normal / Notes / Recycle)
 # ==========================================
 class DeskBox(QWidget):
     def __init__(self, app_manager, data=None):
@@ -883,10 +730,11 @@ class DeskBox(QWidget):
         self.bg_pixmap = None
 
         data = data or {}
-        self.box_type = data.get("box_type", "normal")  # "normal" | "recycle"
+        self.box_type = data.get("box_type", "normal")
         self.raw_title = data.get("title")
         self.items_paths = list(data.get("items", []))
         self.starred_paths = list(data.get("starred", []))
+        self.note_text = data.get("note_text", "")
         self.is_locked = bool(data.get("is_locked", False))
         self.auto_hide = bool(data.get("auto_hide", False))
         self.show_search = bool(data.get("show_search", False))
@@ -900,11 +748,10 @@ class DeskBox(QWidget):
             "bg_color": "#18181e",
             "bg_color2": "#282644",
             "bg_image": "",
-            "opacity": 190,
+            "opacity": 170,
             "border_mode": "solid",
             "border_color": "#4e4f62",
             "title_align": "left",
-            "adapt_wallpaper": False,
         })
 
         self.setWindowFlags(
@@ -913,83 +760,73 @@ class DeskBox(QWidget):
             | Qt.WindowType.WindowStaysOnBottomHint
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(data.get("width", 320), data.get("height", 270))
+        self.resize(data.get("width", 310), data.get("height", 260))
         self.move(data.get("x", 120), data.get("y", 120))
         self.setAcceptDrops(True)
 
-        self.outer_layout = QVBoxLayout(self)
-        self.outer_layout.setContentsMargins(10, 10, 10, 10)
-        self.outer_layout.setSpacing(6)
+        self.outer = QVBoxLayout(self)
+        self.outer.setContentsMargins(10, 10, 10, 10)
+        self.outer.setSpacing(6)
 
-        # Cabeçalho
         header = QHBoxLayout()
         self.title_label = QLabel("")
-        self.title_label.setStyleSheet("""
-            color: rgba(255, 255, 255, 240);
-            font-family: "Segoe UI"; font-size: 13px; font-weight: 600;
-        """)
+        self.title_label.setStyleSheet('color:rgba(255,255,255,240); font-family:"Segoe UI"; font-size:13px; font-weight:600;')
         header.addWidget(self.title_label, 1)
 
         self.menu_btn = QPushButton("⋯")
         self.menu_btn.setStyleSheet("""
-            QPushButton {
-                color: rgba(255,255,255,200); background: transparent;
-                border: none; font-size: 16px; padding: 2px 6px; border-radius: 6px;
-            }
-            QPushButton:hover { background-color: rgba(255,255,255,30); color: white; }
+            QPushButton { color:rgba(255,255,255,200); background:transparent; border:none; font-size:16px; padding:2px 6px; border-radius:6px; }
+            QPushButton:hover { background-color:rgba(255,255,255,30); color:white; }
         """)
         self.menu_btn.clicked.connect(lambda: self.show_menu())
         header.addWidget(self.menu_btn)
-        self.outer_layout.addLayout(header)
+        self.outer.addLayout(header)
 
-        # Área de conteúdo
         self.content_area = QWidget()
         self.content_area.setAcceptDrops(True)
-        content_layout = QVBoxLayout(self.content_area)
-        content_layout.setContentsMargins(0, 0, 0, 0)
-        content_layout.setSpacing(6)
+        cl = QVBoxLayout(self.content_area)
+        cl.setContentsMargins(0, 0, 0, 0)
+        cl.setSpacing(6)
 
         self.search_bar = QLineEdit()
-        self.search_bar.setStyleSheet("""
-            QLineEdit {
-                background-color: rgba(255,255,255,22); color: white;
-                border: 1px solid rgba(255,255,255,35); border-radius: 6px; padding: 4px 8px;
-                font-family: "Segoe UI"; font-size: 11px;
-            }
-        """)
+        self.search_bar.setStyleSheet('background:rgba(255,255,255,22); color:white; border:1px solid rgba(255,255,255,35); border-radius:6px; padding:4px 8px; font-size:11px;')
         self.search_bar.textChanged.connect(self.apply_filter)
-        content_layout.addWidget(self.search_bar)
+        cl.addWidget(self.search_bar)
 
         self.hint_label = QLabel("")
         self.hint_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.hint_label.setAcceptDrops(True)
-        self.hint_label.setStyleSheet("""
-            color: rgba(255,255,255,140); font-family: "Segoe UI"; font-size: 11px;
-        """)
-        content_layout.addWidget(self.hint_label)
+        self.hint_label.setStyleSheet('color:rgba(255,255,255,145); font-family:"Segoe UI"; font-size:11px;')
+        cl.addWidget(self.hint_label)
 
         self.item_list = DropListWidget(self)
         self.item_list.setStyleSheet("""
-            QListWidget {
-                background: transparent; border: none; color: rgba(255,255,255,230);
-                font-family: "Segoe UI"; font-size: 12px;
-            }
-            QListWidget::item { padding: 4px 6px; border-radius: 6px; }
-            QListWidget::item:hover { background-color: rgba(255,255,255,25); }
+            QListWidget { background:transparent; border:none; color:rgba(255,255,255,230); font-family:"Segoe UI"; font-size:12px; }
+            QListWidget::item { padding:4px 6px; border-radius:6px; }
+            QListWidget::item:hover { background-color:rgba(255,255,255,25); }
         """)
-        content_layout.addWidget(self.item_list)
-        self.outer_layout.addWidget(self.content_area)
+        cl.addWidget(self.item_list)
 
-        # Timer da borda arco-íris animada
+        self.notes_edit = QPlainTextEdit(self.note_text)
+        self.notes_edit.setStyleSheet('background:rgba(0,0,0,35); color:white; border:none; border-radius:8px; font-family:"Segoe UI"; font-size:12px; padding:6px;')
+        self.notes_edit.textChanged.connect(self._on_note_changed)
+        cl.addWidget(self.notes_edit)
+
+        self.outer.addWidget(self.content_area)
+
         self.anim_timer = QTimer(self)
-        self.anim_timer.timeout.connect(self._tick_animation)
-        self.anim_timer.start(45)
+        self.anim_timer.timeout.connect(self._tick)
+        self.anim_timer.start(50)
 
         self.load_bg_pixmap()
         self.reload_items()
         self.refresh_ui()
 
-    def _tick_animation(self):
+    def _on_note_changed(self):
+        self.note_text = self.notes_edit.toPlainText()
+        self.app_manager.save_state()
+
+    def _tick(self):
         if self.app_manager.eco_mode:
             return
         if self.style_cfg.get("border_mode") == "rotating_rainbow":
@@ -998,106 +835,86 @@ class DeskBox(QWidget):
 
     def load_bg_pixmap(self):
         img = self.style_cfg.get("bg_image", "")
-        if img and os.path.exists(img):
-            self.bg_pixmap = QPixmap(img)
-        else:
-            self.bg_pixmap = None
+        self.bg_pixmap = QPixmap(img) if img and os.path.exists(img) else None
 
     def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(self.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
         path = QPainterPath()
         path.addRoundedRect(rect, 12, 12)
-        painter.setClipPath(path)
+        p.setClipPath(path)
 
-        alpha = int(self.style_cfg.get("opacity", 190))
-        bg_mode = self.style_cfg.get("bg_mode", "solid")
-
-        if bg_mode == "image" and self.bg_pixmap:
-            painter.setOpacity(alpha / 255.0)
-            painter.drawPixmap(self.rect(), self.bg_pixmap)
-            painter.setOpacity(1.0)
-        elif bg_mode == "gradient":
+        alpha = int(self.style_cfg.get("opacity", 170))
+        bg = self.style_cfg.get("bg_mode", "solid")
+        if bg == "image" and self.bg_pixmap:
+            p.setOpacity(alpha / 255.0)
+            p.drawPixmap(self.rect(), self.bg_pixmap)
+            p.setOpacity(1.0)
+        elif bg == "gradient":
             c1 = QColor(self.style_cfg.get("bg_color", "#18181e"))
             c2 = QColor(self.style_cfg.get("bg_color2", "#282644"))
             c1.setAlpha(alpha)
             c2.setAlpha(alpha)
-            grad = QLinearGradient(0, 0, self.width(), self.height())
-            grad.setColorAt(0, c1)
-            grad.setColorAt(1, c2)
-            painter.fillPath(path, grad)
-        elif bg_mode == "rainbow":
-            grad = QLinearGradient(0, 0, self.width(), self.height())
+            g = QLinearGradient(0, 0, self.width(), self.height())
+            g.setColorAt(0, c1)
+            g.setColorAt(1, c2)
+            p.fillPath(path, g)
+        elif bg == "rainbow":
+            g = QLinearGradient(0, 0, self.width(), self.height())
             for i, col in enumerate(["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#007aff", "#af52de"]):
                 qc = QColor(col)
                 qc.setAlpha(alpha)
-                grad.setColorAt(i / 5.0, qc)
-            painter.fillPath(path, grad)
+                g.setColorAt(i / 5.0, qc)
+            p.fillPath(path, g)
         else:
             c = QColor(self.style_cfg.get("bg_color", "#18181e"))
             c.setAlpha(alpha)
-            painter.fillPath(path, c)
+            p.fillPath(path, c)
 
-        # Borda
-        painter.setClipping(False)
-        b_mode = self.style_cfg.get("border_mode", "solid")
-        if b_mode in ("rainbow", "rotating_rainbow"):
-            center = rect.center()
-            angle = self.border_angle if b_mode == "rotating_rainbow" else 0.0
-            cg = QConicalGradient(center, angle)
-            cg.setColorAt(0.0, QColor("#ff0000"))
-            cg.setColorAt(0.17, QColor("#ffff00"))
-            cg.setColorAt(0.33, QColor("#00ff00"))
-            cg.setColorAt(0.5, QColor("#00ffff"))
-            cg.setColorAt(0.67, QColor("#0000ff"))
-            cg.setColorAt(0.83, QColor("#ff00ff"))
-            cg.setColorAt(1.0, QColor("#ff0000"))
-            pen = QPen(QBrush(cg), 2.6)
+        p.setClipping(False)
+        bm = self.style_cfg.get("border_mode", "solid")
+        if bm in ("rainbow", "rotating_rainbow"):
+            cg = QConicalGradient(rect.center(), self.border_angle if bm == "rotating_rainbow" else 0.0)
+            for pos, col in [(0.0, "#ff0000"), (0.17, "#ffff00"), (0.33, "#00ff00"),
+                             (0.5, "#00ffff"), (0.67, "#0000ff"), (0.83, "#ff00ff"), (1.0, "#ff0000")]:
+                cg.setColorAt(pos, QColor(col))
+            p.setPen(QPen(QBrush(cg), 2.5))
         else:
-            bc = QColor(self.style_cfg.get("border_color", "#4e4f62"))
-            pen = QPen(bc, 1.5)
-
-        painter.setPen(pen)
-        painter.drawRoundedRect(rect, 12, 12)
+            p.setPen(QPen(QColor(self.style_cfg.get("border_color", "#4e4f62")), 1.5))
+        p.drawRoundedRect(rect, 12, 12)
 
     def tr(self, key):
-        lang = self.app_manager.lang
-        return TRANSLATIONS.get(lang, TRANSLATIONS["en"]).get(key, key)
+        lang_dict = TRANSLATIONS.get(self.app_manager.lang, BASE_EN)
+        return lang_dict.get(key, BASE_EN.get(key, key))
 
     def get_display_title(self):
-        default_key = "recycle_title" if self.box_type == "recycle" else "default_title"
-        base = self.raw_title if self.raw_title else self.tr(default_key)
-        prefix = "🔒 " if self.is_locked else ("🗑️ " if self.box_type == "recycle" else "")
-        if self.app_manager.show_counter and self.box_type != "recycle":
-            return f"{prefix}{base} ({len(self.items_paths)})"
-        return f"{prefix}{base}"
+        dk = "recycle_title" if self.box_type == "recycle" else ("notes_title" if self.box_type == "notes" else "default_title")
+        base = self.raw_title or self.tr(dk)
+        pref = "🔒 " if self.is_locked else ("🗑️ " if self.box_type == "recycle" else ("📝 " if self.box_type == "notes" else ""))
+        if self.app_manager.show_counter and self.box_type == "normal":
+            return f"{pref}{base} ({len(self.items_paths)})"
+        return f"{pref}{base}"
 
     def ingest_path(self, src_path):
-        norm_src = os.path.normpath(src_path)
-        if not os.path.exists(norm_src):
+        norm = os.path.normpath(src_path)
+        if not os.path.exists(norm) or self.box_type == "notes":
             return
-
-        # Se for Boxel de Reciclagem, envia direto para a Reciclagem do Windows
         if self.box_type == "recycle":
-            send_to_windows_recycle_bin(norm_src)
+            send_to_windows_recycle_bin(norm)
             return
-
         try:
-            if os.path.commonpath([norm_src, self.base_dir]) == self.base_dir:
-                self._register_item(norm_src)
+            if os.path.commonpath([norm, self.base_dir]) == self.base_dir:
+                self._register_item(norm)
                 return
         except Exception:
             pass
-
-        dest = unique_dest_path(self.base_dir, os.path.basename(norm_src))
+        dest = unique_dest_path(self.base_dir, os.path.basename(norm))
         try:
-            shutil.move(norm_src, dest)
+            shutil.move(norm, dest)
             self._register_item(dest)
         except Exception as exc:
-            QMessageBox.warning(
-                self, self.tr("error_title"), self.tr("move_error").format(err=str(exc))
-            )
+            QMessageBox.warning(self, self.tr("error_title"), self.tr("move_error").format(err=str(exc)))
 
     def _register_item(self, path):
         norm = os.path.normpath(path)
@@ -1109,21 +926,19 @@ class DeskBox(QWidget):
     def reload_items(self):
         self.item_list.clear()
         valid = [os.path.normpath(p) for p in self.items_paths if os.path.exists(p)]
-        # Favoritos sempre no topo
         valid.sort(key=lambda p: (0 if p in self.starred_paths else 1, os.path.basename(p).lower()))
         self.items_paths = valid
         for p in self.items_paths:
-            name = os.path.basename(p) or p
             star = "★ " if p in self.starred_paths else ""
             icon = "📁 " if os.path.isdir(p) else "📄 "
-            item = QListWidgetItem(f"{star}{icon}{name}")
-            item.setData(Qt.ItemDataRole.UserRole, p)
-            item.setToolTip(p)
-            self.item_list.addItem(item)
+            it = QListWidgetItem(f"{star}{icon}{os.path.basename(p)}")
+            it.setData(Qt.ItemDataRole.UserRole, p)
+            it.setToolTip(p)
+            self.item_list.addItem(it)
         self.apply_filter(self.search_bar.text())
 
-    def apply_filter(self, query):
-        q = query.strip().lower()
+    def apply_filter(self, q):
+        q = q.strip().lower()
         for i in range(self.item_list.count()):
             it = self.item_list.item(i)
             it.setHidden(bool(q) and q not in it.text().lower())
@@ -1136,40 +951,32 @@ class DeskBox(QWidget):
         self.reload_items()
         self.app_manager.save_state()
 
-    def recycle_item(self, list_item):
-        path = list_item.data(Qt.ItemDataRole.UserRole)
-        if path and os.path.exists(path):
-            if send_to_windows_recycle_bin(path):
-                if path in self.items_paths:
-                    self.items_paths.remove(path)
-                self.reload_items()
-                self.refresh_ui()
-                self.app_manager.save_state()
+    def recycle_item(self, item):
+        path = item.data(Qt.ItemDataRole.UserRole)
+        if path and os.path.exists(path) and send_to_windows_recycle_bin(path):
+            if path in self.items_paths:
+                self.items_paths.remove(path)
+            self.reload_items()
+            self.refresh_ui()
+            self.app_manager.save_state()
 
-    def handle_remove_item(self, list_item):
-        path = list_item.data(Qt.ItemDataRole.UserRole)
+    def handle_remove_item(self, item):
+        path = item.data(Qt.ItemDataRole.UserRole)
         name = os.path.basename(path) if path else ""
         self.pending_remove_name = name
-
         mode = self.app_manager.always_remove_mode
         if mode is None:
             dlg = RemoveChoiceDialog(self, name)
             if dlg.exec() != QDialog.DialogCode.Accepted or not dlg.chosen_mode:
                 return
             mode = dlg.chosen_mode
-
         if mode == "desktop" and path and os.path.exists(path):
-            desktop = get_desktop_dir()
-            os.makedirs(desktop, exist_ok=True)
-            dest = unique_dest_path(desktop, os.path.basename(path))
+            dest = unique_dest_path(get_desktop_dir(), os.path.basename(path))
             try:
                 shutil.move(path, dest)
             except Exception as exc:
-                QMessageBox.warning(
-                    self, self.tr("error_title"), self.tr("move_error").format(err=str(exc))
-                )
+                QMessageBox.warning(self, self.tr("error_title"), self.tr("move_error").format(err=str(exc)))
                 return
-
         if path in self.items_paths:
             self.items_paths.remove(path)
         self.reload_items()
@@ -1179,38 +986,36 @@ class DeskBox(QWidget):
     def create_folder_inside(self):
         name, ok = QInputDialog.getText(self, self.tr("folder_prompt_title"), self.tr("folder_prompt_label"))
         if ok and name.strip():
-            folder_path = os.path.join(self.base_dir, name.strip())
-            os.makedirs(folder_path, exist_ok=True)
-            self._register_item(folder_path)
+            fp = os.path.join(self.base_dir, name.strip())
+            os.makedirs(fp, exist_ok=True)
+            self._register_item(fp)
             self.app_manager.save_state()
 
     def create_file_inside(self):
         name, ok = QInputDialog.getText(self, self.tr("file_prompt_title"), self.tr("file_prompt_label"))
         if ok and name.strip():
-            clean_name = name.strip()
-            if "." not in clean_name:
-                clean_name += ".txt"
-            file_path = os.path.join(self.base_dir, clean_name)
-            if not os.path.exists(file_path):
-                with open(file_path, "w", encoding="utf-8") as f:
+            clean = name.strip() if "." in name.strip() else name.strip() + ".txt"
+            fp = os.path.join(self.base_dir, clean)
+            if not os.path.exists(fp):
+                with open(fp, "w", encoding="utf-8") as f:
                     f.write("")
-            self._register_item(file_path)
+            self._register_item(fp)
             self.app_manager.save_state()
 
     def refresh_ui(self):
         self.title_label.setText(self.get_display_title())
-        align_map = {
-            "left": Qt.AlignmentFlag.AlignLeft,
-            "center": Qt.AlignmentFlag.AlignCenter,
-            "right": Qt.AlignmentFlag.AlignRight,
-        }
-        self.title_label.setAlignment(align_map.get(self.style_cfg.get("title_align", "left"), Qt.AlignmentFlag.AlignLeft))
+        amap = {"left": Qt.AlignmentFlag.AlignLeft, "center": Qt.AlignmentFlag.AlignCenter, "right": Qt.AlignmentFlag.AlignRight}
+        self.title_label.setAlignment(amap.get(self.style_cfg.get("title_align", "left"), Qt.AlignmentFlag.AlignLeft))
         self.search_bar.setPlaceholderText(self.tr("search_placeholder"))
-        self.search_bar.setVisible(self.show_search and self.box_type != "recycle")
+        self.search_bar.setVisible(self.show_search and self.box_type == "normal")
+        self.notes_edit.setVisible(self.box_type == "notes")
 
         if self.box_type == "recycle":
             self.hint_label.setText(self.tr("recycle_hint"))
             self.hint_label.setVisible(True)
+            self.item_list.setVisible(False)
+        elif self.box_type == "notes":
+            self.hint_label.setVisible(False)
             self.item_list.setVisible(False)
         else:
             self.hint_label.setText(self.tr("empty_hint"))
@@ -1228,7 +1033,7 @@ class DeskBox(QWidget):
             self.saved_height = self.height()
             self.resize(self.width(), 44)
         else:
-            self.resize(self.width(), getattr(self, "saved_height", 270))
+            self.resize(self.width(), getattr(self, "saved_height", 260))
 
     def enterEvent(self, event):
         if self.auto_hide and self.is_collapsed:
@@ -1240,126 +1045,72 @@ class DeskBox(QWidget):
             self.toggle_collapse(True)
         super().leaveEvent(event)
 
-    def open_customize(self):
-        dlg = CustomizeBoxDialog(self)
+    def open_settings(self):
+        dlg = SettingsDialog(self)
         if dlg.exec() == QDialog.DialogCode.Accepted:
-            dlg.apply_to_box()
+            dlg.apply_changes()
+
+    def open_language_dialog(self):
+        dlg = LanguageSearchDialog(self, self.app_manager.lang)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self.app_manager.lang = dlg.selected_lang
+            for b in self.app_manager.boxes:
+                b.refresh_ui()
             self.app_manager.save_state()
 
     def show_menu(self, global_pos=None):
         menu = QMenu(self)
         menu.setStyleSheet("""
-            QMenu {
-                background-color: #202026; color: white;
-                border: 1px solid #3c3c46; border-radius: 8px; padding: 4px;
-            }
-            QMenu::item { padding: 6px 18px; border-radius: 4px; }
-            QMenu::item:selected { background-color: #3a7bd5; }
+            QMenu { background:#202026; color:white; border:1px solid #3c3c46; border-radius:8px; padding:4px; }
+            QMenu::item { padding:6px 18px; border-radius:4px; }
+            QMenu::item:selected { background:#3a7bd5; }
         """)
+        a_nb = QAction(self.tr("new_box"), self)
+        a_nb.triggered.connect(lambda: self.app_manager.create_box("normal"))
+        menu.addAction(a_nb)
 
-        act_cust = QAction(self.tr("customize"), self)
-        act_cust.triggered.connect(self.open_customize)
-        menu.addAction(act_cust)
+        a_nn = QAction(self.tr("new_notes_box"), self)
+        a_nn.triggered.connect(lambda: self.app_manager.create_box("notes"))
+        menu.addAction(a_nn)
 
-        act_new = QAction(self.tr("new_box"), self)
-        act_new.triggered.connect(lambda: self.app_manager.create_box("normal"))
-        menu.addAction(act_new)
+        a_nr = QAction(self.tr("new_recycle_box"), self)
+        a_nr.triggered.connect(lambda: self.app_manager.create_box("recycle"))
+        menu.addAction(a_nr)
 
-        act_rec_new = QAction(self.tr("new_recycle_box"), self)
-        act_rec_new.triggered.connect(lambda: self.app_manager.create_box("recycle"))
-        menu.addAction(act_rec_new)
-
-        if self.box_type == "recycle":
-            act_open_rec = QAction(self.tr("open_recycle_bin"), self)
-            act_open_rec.triggered.connect(open_windows_recycle_bin)
-            menu.addAction(act_open_rec)
-        else:
-            act_folder = QAction(self.tr("new_folder"), self)
-            act_folder.triggered.connect(self.create_folder_inside)
-            menu.addAction(act_folder)
-
-            act_file = QAction(self.tr("new_file"), self)
-            act_file.triggered.connect(self.create_file_inside)
-            menu.addAction(act_file)
-
+        if self.box_type == "normal":
             menu.addSeparator()
-            act_sn = QAction(self.tr("sort_name"), self)
-            act_sn.triggered.connect(lambda: self._sort_items("name"))
-            menu.addAction(act_sn)
+            a_nf = QAction(self.tr("new_folder"), self)
+            a_nf.triggered.connect(self.create_folder_inside)
+            menu.addAction(a_nf)
 
-            act_st = QAction(self.tr("sort_type"), self)
-            act_st.triggered.connect(lambda: self._sort_items("type"))
-            menu.addAction(act_st)
+            a_nt = QAction(self.tr("new_file"), self)
+            a_nt.triggered.connect(self.create_file_inside)
+            menu.addAction(a_nt)
 
-        menu.addSeparator()
-
-        act_counter = QAction(self.tr("show_counter"), self)
-        act_counter.setCheckable(True)
-        act_counter.setChecked(self.app_manager.show_counter)
-        act_counter.triggered.connect(self.app_manager.toggle_counter)
-        menu.addAction(act_counter)
-
-        act_search = QAction(self.tr("show_search"), self)
-        act_search.setCheckable(True)
-        act_search.setChecked(self.show_search)
-        act_search.triggered.connect(self._toggle_search)
-        menu.addAction(act_search)
-
-        act_lock = QAction(self.tr("lock_box"), self)
-        act_lock.setCheckable(True)
-        act_lock.setChecked(self.is_locked)
-        act_lock.triggered.connect(self._toggle_lock)
-        menu.addAction(act_lock)
-
-        act_ah = QAction(self.tr("auto_hide"), self)
-        act_ah.setCheckable(True)
-        act_ah.setChecked(self.auto_hide)
-        act_ah.triggered.connect(self._toggle_auto_hide)
-        menu.addAction(act_ah)
-
-        act_snap = QAction(self.tr("snap_grid"), self)
-        act_snap.setCheckable(True)
-        act_snap.setChecked(self.app_manager.snap_grid)
-        act_snap.triggered.connect(self.app_manager.toggle_snap)
-        menu.addAction(act_snap)
-
-        act_eco = QAction(self.tr("eco_mode"), self)
-        act_eco.setCheckable(True)
-        act_eco.setChecked(self.app_manager.eco_mode)
-        act_eco.triggered.connect(self.app_manager.toggle_eco)
-        menu.addAction(act_eco)
-
-        act_collapse = QAction(self.tr("collapse"), self)
-        act_collapse.triggered.connect(lambda: self.toggle_collapse())
-        menu.addAction(act_collapse)
+            sort_m = menu.addMenu(self.tr("sort"))
+            a_sn = QAction(self.tr("sort_name"), self)
+            a_sn.triggered.connect(lambda: self._sort("name"))
+            sort_m.addAction(a_sn)
+            a_st = QAction(self.tr("sort_type"), self)
+            a_st.triggered.connect(lambda: self._sort("type"))
+            sort_m.addAction(a_st)
 
         menu.addSeparator()
+        a_lang = QAction(self.tr("language"), self)
+        a_lang.triggered.connect(self.open_language_dialog)
+        menu.addAction(a_lang)
 
-        act_exp = QAction(self.tr("export_cfg"), self)
-        act_exp.triggered.connect(self.app_manager.export_config)
-        menu.addAction(act_exp)
+        a_set = QAction(self.tr("settings"), self)
+        a_set.triggered.connect(self.open_settings)
+        menu.addAction(a_set)
 
-        act_imp = QAction(self.tr("import_cfg"), self)
-        act_imp.triggered.connect(self.app_manager.import_config)
-        menu.addAction(act_imp)
+        a_exit = QAction(self.tr("exit"), self)
+        a_exit.triggered.connect(self.app_manager.quit_app)
+        menu.addAction(a_exit)
 
-        lang_menu = menu.addMenu(self.tr("language"))
-        for code, data in TRANSLATIONS.items():
-            label = f"✓ {data['name']}" if code == self.app_manager.lang else data["name"]
-            act = QAction(label, self)
-            act.triggered.connect(lambda checked, c=code: self.app_manager.set_language(c))
-            lang_menu.addAction(act)
+        menu.exec(global_pos or self.menu_btn.mapToGlobal(QPoint(0, self.menu_btn.height())))
 
-        menu.addSeparator()
-
-        act_close = QAction(self.tr("close"), self)
-        act_close.triggered.connect(QApplication.instance().quit)
-        menu.addAction(act_close)
-
-        target_pos = global_pos or self.menu_btn.mapToGlobal(QPoint(0, self.menu_btn.height()))
-        menu.exec(target_pos)
-
-    def _sort_items(self, by):
+    def _sort(self, by):
         if by == "name":
             self.items_paths.sort(key=lambda p: (0 if p in self.starred_paths else 1, os.path.basename(p).lower()))
         else:
@@ -1367,40 +1118,26 @@ class DeskBox(QWidget):
         self.reload_items()
         self.app_manager.save_state()
 
-    def _toggle_search(self):
-        self.show_search = not self.show_search
-        self.refresh_ui()
-        self.app_manager.save_state()
-
-    def _toggle_lock(self):
-        self.is_locked = not self.is_locked
-        self.refresh_ui()
-        self.app_manager.save_state()
-
-    def _toggle_auto_hide(self):
-        self.auto_hide = not self.auto_hide
-        self.app_manager.save_state()
-
     def dragEnterEvent(self, event):
-        if event.mimeData().hasUrls():
+        if event.mimeData().hasUrls() and self.box_type != "notes":
             event.setDropAction(Qt.DropAction.MoveAction)
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dragMoveEvent(self, event):
-        if event.mimeData().hasUrls():
+        if event.mimeData().hasUrls() and self.box_type != "notes":
             event.setDropAction(Qt.DropAction.MoveAction)
             event.acceptProposedAction()
         else:
             event.ignore()
 
     def dropEvent(self, event):
-        if event.mimeData().hasUrls():
+        if event.mimeData().hasUrls() and self.box_type != "notes":
             for url in event.mimeData().urls():
-                local_path = url.toLocalFile()
-                if local_path:
-                    self.ingest_path(local_path)
+                lp = url.toLocalFile()
+                if lp:
+                    self.ingest_path(lp)
             event.setDropAction(Qt.DropAction.MoveAction)
             event.acceptProposedAction()
             self.app_manager.save_state()
@@ -1416,11 +1153,10 @@ class DeskBox(QWidget):
 
     def mouseMoveEvent(self, event):
         if event.buttons() == Qt.MouseButton.LeftButton and not self.is_locked:
-            new_pos = event.globalPosition().toPoint() - self.drag_pos
+            pos = event.globalPosition().toPoint() - self.drag_pos
             if self.app_manager.snap_grid:
-                grid = 20
-                new_pos = QPoint(round(new_pos.x() / grid) * grid, round(new_pos.y() / grid) * grid)
-            self.move(new_pos)
+                pos = QPoint(round(pos.x() / 20) * 20, round(pos.y() / 20) * 20)
+            self.move(pos)
             event.accept()
 
     def mouseReleaseEvent(self, event):
@@ -1444,6 +1180,7 @@ class DeskBox(QWidget):
             "height": self.saved_height if self.is_collapsed else self.height(),
             "items": self.items_paths,
             "starred": self.starred_paths,
+            "note_text": self.note_text,
             "is_locked": self.is_locked,
             "auto_hide": self.auto_hide,
             "show_search": self.show_search,
@@ -1453,7 +1190,8 @@ class DeskBox(QWidget):
 
 
 class DeskBoxelsApp:
-    def __init__(self):
+    def __init__(self, qt_app):
+        self.qt_app = qt_app
         self.config = load_config()
         self.lang = self.config.get("language", "en")
         self.show_counter = self.config.get("show_counter", True)
@@ -1462,43 +1200,42 @@ class DeskBoxelsApp:
         self.eco_mode = self.config.get("eco_mode", False)
         self.boxes = []
 
-        saved_boxes = self.config.get("boxes", [])
-        if saved_boxes:
-            for b_data in saved_boxes:
-                box = DeskBox(self, b_data)
-                box.show()
-                self.boxes.append(box)
+        self.tray = QSystemTrayIcon(self.qt_app.style().standardIcon(self.qt_app.style().StandardPixmap.SP_DirIcon))
+        tray_menu = QMenu()
+        tray_menu.addAction("New Box", lambda: self.create_box("normal"))
+        tray_menu.addAction("New Notes Box", lambda: self.create_box("notes"))
+        tray_menu.addAction("New Recycle Box", lambda: self.create_box("recycle"))
+        tray_menu.addSeparator()
+        tray_menu.addAction("Exit DeskBoxels", self.quit_app)
+        self.tray.setContextMenu(tray_menu)
+        self.tray.show()
+
+        saved = self.config.get("boxes", [])
+        if saved:
+            for bd in saved:
+                b = DeskBox(self, bd)
+                b.show()
+                self.boxes.append(b)
         else:
             self.create_box("normal")
             self.save_state()
 
+        if not self.config.get("tour_shown", False):
+            self.show_tour()
+            self.config["tour_shown"] = True
+            self.save_state()
+
+    def show_tour(self):
+        t = TRANSLATIONS.get(self.lang, BASE_EN)
+        QMessageBox.information(None, t.get("tour_title", BASE_EN["tour_title"]), t.get("tour_text", BASE_EN["tour_text"]))
+
     def create_box(self, box_type="normal"):
-        box = DeskBox(self, {"box_type": box_type})
+        b = DeskBox(self, {"box_type": box_type})
         if self.boxes:
-            offset = len(self.boxes) * 35
-            box.move(120 + offset, 120 + offset)
-        box.show()
-        self.boxes.append(box)
-        self.save_state()
-
-    def set_language(self, lang_code):
-        self.lang = lang_code
-        for box in self.boxes:
-            box.refresh_ui()
-        self.save_state()
-
-    def toggle_counter(self):
-        self.show_counter = not self.show_counter
-        for box in self.boxes:
-            box.refresh_ui()
-        self.save_state()
-
-    def toggle_snap(self):
-        self.snap_grid = not self.snap_grid
-        self.save_state()
-
-    def toggle_eco(self):
-        self.eco_mode = not self.eco_mode
+            off = len(self.boxes) * 35
+            b.move(120 + off, 120 + off)
+        b.show()
+        self.boxes.append(b)
         self.save_state()
 
     def export_config(self):
@@ -1522,10 +1259,10 @@ class DeskBoxelsApp:
             self.always_remove_mode = self.config.get("always_remove_mode")
             self.snap_grid = self.config.get("snap_grid", False)
             self.eco_mode = self.config.get("eco_mode", False)
-            for b_data in self.config.get("boxes", []):
-                box = DeskBox(self, b_data)
-                box.show()
-                self.boxes.append(box)
+            for bd in self.config.get("boxes", []):
+                b = DeskBox(self, bd)
+                b.show()
+                self.boxes.append(b)
 
     def save_state(self):
         self.config["language"] = self.lang
@@ -1536,9 +1273,14 @@ class DeskBoxelsApp:
         self.config["boxes"] = [b.to_dict() for b in self.boxes]
         save_config(self.config)
 
+    def quit_app(self):
+        self.save_state()
+        self.tray.hide()
+        self.qt_app.quit()
+
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    app.setQuitOnLastWindowClosed(True)
-    manager = DeskBoxelsApp()
+    app.setQuitOnLastWindowClosed(False)
+    manager = DeskBoxelsApp(app)
     sys.exit(app.exec())
