@@ -85,3 +85,41 @@ DeskBoxels/
 ├── installer.iss          # Inno Setup script (install & update without wiping user config)
 ├── LICENSE                # MIT License
 └── README.md
+```
+
+## Run & Build from Source
+
+If you want to modify or compile **DeskBoxels** yourself:
+
+```bash
+# 1. Clone the repository
+git clone [https://github.com/Kevinzin-tuga/DeskBoxels.git](https://github.com/Kevinzin-tuga/DeskBoxels.git)
+cd DeskBoxels
+
+# 2. Install Python dependencies
+pip install PyQt6 pyinstaller pillow
+
+# 3. Run in development mode
+python main.py
+```
+
+To build the standalone **`.exe`** locally:
+
+```bash
+pyinstaller --noconsole --onefile --clean --icon "assets/icon.ico" --add-data "languages_data.py;." --name "DeskBoxels" main.py
+```
+
+If you also have **Inno Setup 6** installed locally, you can build **`DeskBoxels-Setup.exe`** right after compiling `DeskBoxels.exe`:
+
+```powershell
+New-Item -ItemType Directory -Force -Path installer_out | Out-Null
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "installer.iss"
+```
+
+*(Note: Pushing a `v*` tag to GitHub automatically triggers **GitHub Actions** to compile `DeskBoxels.exe`, package `DeskBoxels-Setup.exe`, and attach it to a new Release.)*
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
