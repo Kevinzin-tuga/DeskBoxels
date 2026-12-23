@@ -27,11 +27,15 @@ jobs:
             choco install innosetup -y
           }
 
-      - name: Gerar icone simples do DeskBoxels
+      - name: Converter assets/icon.png para assets/icon.ico
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path assets | Out-Null
-          python -c "from PIL import Image, ImageDraw; img = Image.new('RGBA', (256, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(img); d.rounded_rectangle([16, 16, 240, 240], radius=52, fill=(22, 24, 32, 255), outline=(72, 145, 255, 255), width=8); d.rounded_rectangle([48, 52, 208, 108], radius=16, fill=(72, 145, 255, 255)); d.rounded_rectangle([48, 126, 120, 204], radius=16, fill=(255, 193, 7, 255)); d.rounded_rectangle([136, 126, 208, 204], radius=16, fill=(235, 240, 250, 255)); img.save('assets/icon.ico', format='ICO', sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])"
+          if (Test-Path "assets/icon.png") {
+            python -c "from PIL import Image; img = Image.open('assets/icon.png').convert('RGBA'); img.save('assets/icon.ico', format='ICO', sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])"
+          } else {
+            python -c "from PIL import Image, ImageDraw; img = Image.new('RGBA', (256, 256), (0, 0, 0, 0)); d = ImageDraw.Draw(img); d.rounded_rectangle([16, 16, 240, 240], radius=52, fill=(22, 24, 32, 255), outline=(72, 145, 255, 255), width=8); d.rounded_rectangle([48, 52, 208, 108], radius=16, fill=(72, 145, 255, 255)); d.rounded_rectangle([48, 126, 120, 204], radius=16, fill=(255, 193, 7, 255)); d.rounded_rectangle([136, 126, 208, 204], radius=16, fill=(235, 240, 250, 255)); img.save('assets/icon.ico', format='ICO', sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])"
+          }
 
       - name: Criar DeskBoxels.exe
         run: |
