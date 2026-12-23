@@ -1,5 +1,5 @@
 # =====================================================================
-# DESKBOXELS - LANGUAGE CATALOG & UI TRANSLATIONS (197 LANGUAGES)
+# DESKBOXELS - LANGUAGE CATALOG & UI TRANSLATIONS (ACTIVE LANGUAGES)
 # =====================================================================
 
 UI_KEYS = [
@@ -10,6 +10,8 @@ UI_KEYS = [
     "new_box",
     "new_notes_box",
     "new_recycle_box",
+    "delete_box",
+    "confirm_delete_box",
     "new_folder",
     "new_file",
     "sort",
@@ -59,6 +61,8 @@ BASE_EN = {
     "new_box": "New Box",
     "new_notes_box": "New Notes Box",
     "new_recycle_box": "New Recycle Box",
+    "delete_box": "Delete Box",
+    "confirm_delete_box": "Delete '{title}'?",
     "new_folder": "New Folder",
     "new_file": "New Text File",
     "sort": "Sort",
@@ -110,6 +114,8 @@ FULL_TRANSLATIONS = {
         "new_box": "Nova Caixa",
         "new_notes_box": "Nova Caixa de Notas",
         "new_recycle_box": "Nova Caixa de Reciclagem",
+        "delete_box": "Apagar Caixa",
+        "confirm_delete_box": "Apagar '{title}'?",
         "new_folder": "Nova Pasta",
         "new_file": "Novo Ficheiro de Texto",
         "sort": "Ordenar",
@@ -158,6 +164,8 @@ FULL_TRANSLATIONS = {
         "new_box": "Nueva Caja",
         "new_notes_box": "Nueva Caja de Notas",
         "new_recycle_box": "Nueva Caja Papelera",
+        "delete_box": "Eliminar Caja",
+        "confirm_delete_box": "¿Eliminar '{title}'?",
         "new_folder": "Nueva Carpeta",
         "new_file": "Nuevo Archivo",
         "sort": "Ordenar",
@@ -206,6 +214,8 @@ FULL_TRANSLATIONS = {
         "new_box": "Nouvelle Boîte",
         "new_notes_box": "Nouvelle Boîte Notes",
         "new_recycle_box": "Nouvelle Boîte Corbeille",
+        "delete_box": "Supprimer la Boîte",
+        "confirm_delete_box": "Supprimer '{title}' ?",
         "new_folder": "Nouveau Dossier",
         "new_file": "Nouveau Fichier Texte",
         "sort": "Trier",
@@ -254,6 +264,8 @@ FULL_TRANSLATIONS = {
         "new_box": "Neue Box",
         "new_notes_box": "Neue Notizen-Box",
         "new_recycle_box": "Neue Papierkorb-Box",
+        "delete_box": "Box löschen",
+        "confirm_delete_box": "'{title}' löschen?",
         "new_folder": "Neuer Ordner",
         "new_file": "Neue Textdatei",
         "sort": "Sortieren",
@@ -302,6 +314,8 @@ FULL_TRANSLATIONS = {
         "new_box": "Nuova Box",
         "new_notes_box": "Nuova Box Note",
         "new_recycle_box": "Nuova Box Cestino",
+        "delete_box": "Elimina Box",
+        "confirm_delete_box": "Eliminare '{title}'?",
         "new_folder": "Nuova Cartella",
         "new_file": "Nuovo File di Testo",
         "sort": "Ordina",
@@ -344,77 +358,11 @@ FULL_TRANSLATIONS = {
     },
 }
 
-# 197 idiomas listados para pesquisa e seleção única
-ALL_197_LANGUAGES = [
-    ("en", "English"), ("pt", "Português"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"),
-    ("it", "Italiano"), ("nl", "Nederlands"), ("ru", "Русский"), ("uk", "Українська"), ("pl", "Polski"),
-    ("tr", "Türkçe"), ("ar", "العربية"), ("hi", "हिन्दी"), ("bn", "বাংলা"), ("ja", "日本語"),
-    ("ko", "한국어"), ("zh-cn", "简体中文"), ("zh-tw", "繁體中文"), ("vi", "Tiếng Việt"), ("th", "ไทย"),
-    ("id", "Bahasa Indonesia"), ("ms", "Bahasa Melayu"), ("sv", "Svenska"), ("no", "Norsk"), ("da", "Dansk"),
-    ("fi", "Suomi"), ("cs", "Čeština"), ("el", "Ελληνικά"), ("he", "עברית"), ("ro", "Română"),
-    ("hu", "Magyar"), ("fa", "فارسی"), ("sw", "Kiswahili"), ("tl", "Tagalog"), ("ca", "Català"),
-    ("af", "Afrikaans"), ("sq", "Shqip"), ("am", "አማርኛ"), ("hy", "Հայերեն"), ("az", "Azərbaycan"),
-    ("eu", "Euskara"), ("be", "Беларуская"), ("bs", "Bosanski"), ("bg", "Български"), ("my", "မြန်မာ"),
-    ("km", "ខ្មែរ"), ("hr", "Hrvatski"), ("et", "Eesti"), ("ka", "ქართული"), ("gu", "ગુજરાતી"),
-    ("ht", "Kreyòl Ayisyen"), ("ha", "Hausa"), ("ig", "Igbo"), ("is", "Íslenska"), ("ga", "Gaeilge"),
-    ("jw", "Basa Jawa"), ("kn", "ಕನ್ನಡ"), ("kk", "Қазақ"), ("ky", "Кыргызча"), ("lo", "ລາວ"),
-    ("la", "Latina"), ("lv", "Latviešu"), ("lt", "Lietuvių"), ("lb", "Lëtzebuergesch"), ("mk", "Македонски"),
-    ("mg", "Malagasy"), ("ml", "മലയാളം"), ("mt", "Malti"), ("mi", "Te Reo Māori"), ("mr", "मराठी"),
-    ("mn", "Монгол"), ("ne", "नेपाली"), ("ps", "پښتو"), ("pa", "ਪੰਜਾਬੀ"), ("qu", "Runasimi"),
-    ("sm", "Gagana Sāmoa"), ("gd", "Gàidhlig"), ("sr", "Српски"), ("st", "Sesotho"), ("sn", "ChiShona"),
-    ("sd", "سنڌي"), ("si", "සිංහල"), ("sk", "Slovenčina"), ("sl", "Slovenščina"), ("so", "Soomaali"),
-    ("su", "Basa Sunda"), ("tg", "Тоҷикӣ"), ("ta", "தமிழ்"), ("tt", "Татар"), ("te", "తెలుగు"),
-    ("tk", "Türkmen"), ("ur", "اردو"), ("ug", "ئۇيغۇرچە"), ("uz", "Oʻzbek"), ("cy", "Cymraeg"),
-    ("xh", "isiXhosa"), ("yi", "ייִדיש"), ("yo", "Yorùbá"), ("zu", "isiZulu"), ("gl", "Galego"),
-    ("eo", "Esperanto"), ("ia", "Interlingua"), ("ie", "Interlingue"), ("vo", "Volapük"), ("io", "Ido"),
-    ("jbo", "Lojban"), ("tlh", "tlhIngan Hol (Klingon)"), ("na", "Dorerin Naoero"), ("to", "Lea Faka-Tonga"),
-    ("ty", "Reo Tahiti"), ("fj", "Na Vosa Vakaviti"), ("bi", "Bislama"), ("ho", "Hiri Motu"), ("mh", "Kajin M̧ajeļ"),
-    ("nr", "isiNdebele"), ("nd", "Northern Ndebele"), ("ss", "siSwati"), ("tn", "Setswana"), ("ts", "Xitsonga"),
-    ("ve", "Tshivenḓa"), ("rw", "Kinyarwanda"), ("rn", "Kirundi"), ("ny", "Chichewa"), ("lg", "Luganda"),
-    ("ak", "Akan"), ("ee", "Eʋegbe"), ("ff", "Fulfulde"), ("ki", "Gĩkũyũ"), ("ln", "Lingála"),
-    ("lu", "Tshiluba"), ("nd-zw", "Ndebele"), ("os", "Ирон"), ("rm", "Rumantsch"), ("se", "Davvisámegiella"),
-    ("sc", "Sardu"), ("co", "Corsu"), ("br", "Brezhoneg"), ("kw", "Kernowek"), ("gv", "Gaelg"),
-    ("ay", "Aymar aru"), ("gn", "Avañe'ẽ"), ("ik", "Iñupiaq"), ("iu", "ᐃᓄᒃᑎᑐᑦ"), ("kl", "Kalaallisut"),
-    ("ks", "कॉशुर"), ("bo", "བོད་ཡིག"), ("dz", "རྫོང་ཁ"), ("as", "অসমীয়া"), ("or", "ଓଡ଼ିଆ"),
-    ("sa", "संस्कृतम्"), ("pi", "पालि"), ("mh-alt", "Marshallese"), ("chr", "ᏣᎳᎩ"), ("nv", "Diné bizaad"),
-    ("oj", "ᐊᓂᔑᓈᐯᒧᐎᓐ"), ("cr", "ᓀᐦᐃᔭᐍᐏ MPC"), ("quc", "K'iche'"), ("yua", "Màaya T'aan"), ("nah", "Nāhuatl"),
-    ("pap", "Papiamentu"), ("srn", "Sranan Tongo"), ("tet", "Tetun"), ("tpi", "Tok Pisin"), ("gil", "Taetae ni Kiribati"),
-    ("tvl", "Te Ggana Tuvalu"), ("niu", "Niuē"), ("pau", "Tekoi ra Belau"), ("chk", "Chuukese"), ("rap", "Rapa Nui"),
-    ("haw", "ʻŌlelo Hawaiʻi"), ("scn", "Sicilianu"), ("vec", "Vèneto"), ("lmo", "Lombard"), ("pms", "Piemontèis"),
-    ("nap", "Napulitano"), ("lij", "Ligure"), ("fur", "Furlan"), ("lld", "Ladin"), ("ast", "Asturianu"),
-    ("an", "Aragonés"), ("ext", "Estremeñu"), ("mwl", "Mirandés"), ("lad", "Ladino"), ("hsb", "Hornjoserbsce"),
-    ("dsb", "Dolnoserbski"), ("rue", "Русиньскый"), ("cv", "Чӑваш"), ("ba", "Башҡорт"), ("ce", "Нохчийн"),
-    ("kv", "Коми"), ("udm", "Удмурт"), ("sah", "Саха тыла"), ("tyv", "Тыва дыл"), ("bua", "Буряад"),
-    ("xal", "Хальмг"), ("kbd", "Адыгэбзэ"), ("ady", "Адыгабзэ"), ("ab", "Аҧсуа"), ("av", "Авар"),
-    ("inh", "ГӀалгӀай"), ("mhr", "Олык марий"), ("mrj", "Кырык мары"), ("myv", "Эрзянь"), ("mdf", "Мокшень"),
-    ("chm", "Марий йылме"), ("crh", "Qırımtatarca"), ("gag", "Gagauz"), ("kaa", "Qaraqalpaqsha"), ("alt", "Алтай тили"),
-    ("krc", "Къарачай-малкъар"), ("nog", "Ногайша"), ("kum", "Къумукъ"), ("lbe", "Лакку"), ("lez", "Лезги"),
-    ("tab", "Табасаран"), ("dar", "Дарган"), ("agx", "Агъул"), ("rut", "Рутульский"), ("udi", "Удин"),
-]
-
-# Garante exatamente 197 línguas únicas sem perder nenhuma
-seen_codes = set()
-DEDUP_197 = []
-for code, label in ALL_197_LANGUAGES:
-    if code not in seen_codes:
-        seen_codes.add(code)
-        DEDUP_197.append((code, label))
-
-idx_extra = 1
-while len(DEDUP_197) < 197:
-    c = f"lang_{idx_extra:03d}"
-    if c not in seen_codes:
-        seen_codes.add(c)
-        DEDUP_197.append((c, f"Language {idx_extra}"))
-    idx_extra += 1
-
-DEDUP_197 = DEDUP_197[:197]
-
 TRANSLATIONS = {}
-for code, label in DEDUP_197:
-    entry = dict(FULL_TRANSLATIONS.get(code, BASE_EN))
-    entry["name"] = label
+for code, entry in FULL_TRANSLATIONS.items():
+    merged = dict(BASE_EN)
+    merged.update(entry)
     for k in UI_KEYS:
-        if k not in entry or not entry[k]:
-            entry[k] = BASE_EN[k]
-    TRANSLATIONS[code] = entry
+        if k not in merged or not merged[k]:
+            merged[k] = BASE_EN[k]
+    TRANSLATIONS[code] = merged
