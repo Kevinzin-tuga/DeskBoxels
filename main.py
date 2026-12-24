@@ -246,6 +246,7 @@ def get_lock_icon(locked: bool) -> QIcon:
         )
 
     img_path = _find_asset_file(candidates)
+    print("PROCURANDO:", candidates, "-> ENCONTROU:", img_path)
     if not img_path:
         return QIcon()
 
