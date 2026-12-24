@@ -11,6 +11,7 @@ UI_KEYS = [
     "new_notes_box",
     "new_recycle_box",
     "new_mirrored_box",
+    "duplicate_box",
     "delete_box",
     "confirm_delete_box",
     "dont_ask_delete_box",
@@ -129,6 +130,7 @@ BASE_EN = {
     "new_notes_box": "New Notes Box",
     "new_recycle_box": "New Recycle Box",
     "new_mirrored_box": "New Linked Folder Box",
+    "duplicate_box": "Duplicate Boxel",
     "delete_box": "Delete Box",
     "confirm_delete_box": "Delete '{title}'?",
     "dont_ask_delete_box": "Don't ask again when deleting boxes",
@@ -169,7 +171,7 @@ BASE_EN = {
     "tour_text": (
         "• Create a Profile to organize boxes by context (e.g., Gaming, Work).\n"
         "• Drag files into a Box, double-click a header to collapse, and use quick header buttons.\n"
-        "• Right-click the Desktop -> Show more options to add a Boxel directly.\n"
+        "• Right-click the Desktop -> Show more options to add or toggle Boxels directly.\n"
         "• Enable Eco Mode in Behavior settings for ultra-low CPU, RAM, and GPU usage."
     ),
     "save": "Save",
@@ -225,7 +227,7 @@ BASE_EN = {
     "desc_autohide": "Collapses the box automatically when your cursor leaves it.",
     "cb_snap": "Snap to Grid",
     "desc_snap": "Snaps boxes to a clean 20px grid when dragging.",
-    "cb_eco": "Eco Mode (Ultra-Low CPU/RAM/GPU)",
+    "cb_eco": "Eco Mode (Ultra-Low CPU/GPU)",
     "desc_eco": "Pauses border animations to keep CPU, RAM, and GPU usage minimal.",
     "lbl_mirror_folder": "Mirrored Folder:",
     "btn_choose_folder": "Choose Folder...",
@@ -252,6 +254,7 @@ FULL_TRANSLATIONS = {
         "new_notes_box": "Nova Caixa de Notas",
         "new_recycle_box": "Nova Caixa de Reciclagem",
         "new_mirrored_box": "Nova Caixa de Pasta Espelhada",
+        "duplicate_box": "Duplicar Boxel",
         "delete_box": "Apagar Caixa",
         "confirm_delete_box": "Apagar '{title}'?",
         "dont_ask_delete_box": "Não perguntar novamente ao apagar caixas",
@@ -292,7 +295,7 @@ FULL_TRANSLATIONS = {
         "tour_text": (
             "• Cria um Perfil para organizar caixas por tema (ex.: Jogos, Trabalho).\n"
             "• Arrasta ficheiros, faz duplo clique para encolher e usa os botões rápidos no topo.\n"
-            "• Clica botão direito no Ambiente de Trabalho -> Mostrar mais opções para criar um Boxel.\n"
+            "• Clica botão direito no Ambiente de Trabalho -> Mostrar mais opções para criar/ocultar Boxels.\n"
             "• Ativa o Modo Eco em Comportamento para gastar o mínimo de CPU, RAM e GPU."
         ),
         "save": "Guardar",
@@ -372,6 +375,7 @@ FULL_TRANSLATIONS = {
         "new_notes_box": "Nueva Caja de Notas",
         "new_recycle_box": "Nueva Caja Papelera",
         "new_mirrored_box": "Nueva Caja de Carpeta Espejo",
+        "duplicate_box": "Duplicar Boxel",
         "delete_box": "Eliminar Caja",
         "confirm_delete_box": "¿Eliminar '{title}'?",
         "dont_ask_delete_box": "No volver a preguntar al eliminar cajas",
@@ -412,7 +416,7 @@ FULL_TRANSLATIONS = {
         "tour_text": (
             "• Crea un Perfil para organizar cajas por tema (ej.: Juegos, Trabajo).\n"
             "• Arrastra archivos, haz doble clic para contraer y usa los botones rápidos.\n"
-            "• Clic derecho en el Escritorio -> Mostrar más opciones para añadir un Boxel.\n"
+            "• Clic derecho en el Escritorio -> Mostrar más opciones para añadir/ocultar Boxels.\n"
             "• Activa el Modo Eco en Comportamiento para ahorrar CPU, RAM y GPU."
         ),
         "save": "Guardar",
@@ -492,6 +496,7 @@ FULL_TRANSLATIONS = {
         "new_notes_box": "Nouvelle Boîte Notes",
         "new_recycle_box": "Nouvelle Boîte Corbeille",
         "new_mirrored_box": "Nouvelle Boîte Dossier Miroir",
+        "duplicate_box": "Dupliquer le Boxel",
         "delete_box": "Supprimer la Boîte",
         "confirm_delete_box": "Supprimer '{title}' ?",
         "dont_ask_delete_box": "Ne plus demander lors de la suppression des boîtes",
@@ -532,7 +537,7 @@ FULL_TRANSLATIONS = {
         "tour_text": (
             "• Créez un Profil pour organiser vos boîtes (ex. : Jeux, Travail).\n"
             "• Glissez des fichiers, double-cliquez pour réduire et utilisez les boutons rapides.\n"
-            "• Clic droit sur le Bureau -> Afficher plus d'options pour ajouter un Boxel.\n"
+            "• Clic droit sur le Bureau -> Afficher plus d'options pour ajouter/masquer des Boxels.\n"
             "• Activez le Mode Éco dans Comportement pour économiser CPU, RAM et GPU."
         ),
         "save": "Enregistrer",
@@ -612,6 +617,7 @@ FULL_TRANSLATIONS = {
         "new_notes_box": "Neue Notizen-Box",
         "new_recycle_box": "Neue Papierkorb-Box",
         "new_mirrored_box": "Neue Ordner-Spiegel-Box",
+        "duplicate_box": "Boxel duplizieren",
         "delete_box": "Box löschen",
         "confirm_delete_box": "'{title}' löschen?",
         "dont_ask_delete_box": "Beim Löschen von Boxen nicht erneut fragen",
@@ -652,7 +658,7 @@ FULL_TRANSLATIONS = {
         "tour_text": (
             "• Erstelle ein Profil für Boxen nach Thema (z. B. Gaming, Arbeit).\n"
             "• Ziehe Dateien hinein, doppelklicke zum Einklappen und nutze Schnellbuttons.\n"
-            "• Rechtsklick auf Desktop -> Weitere Optionen anzeigen für einen neuen Boxel.\n"
+            "• Rechtsklick auf Desktop -> Weitere Optionen anzeigen für Boxels.\n"
             "• Aktiviere den Eco-Modus unter Verhalten für minimalen CPU/RAM/GPU-Verbrauch."
         ),
         "save": "Speichern",
@@ -732,6 +738,7 @@ FULL_TRANSLATIONS = {
         "new_notes_box": "Nuova Box Note",
         "new_recycle_box": "Nuova Box Cestino",
         "new_mirrored_box": "Nuova Box Cartella Specchio",
+        "duplicate_box": "Duplica Boxel",
         "delete_box": "Elimina Box",
         "confirm_delete_box": "Eliminare '{title}'?",
         "dont_ask_delete_box": "Non chiedere più all'eliminazione delle box",
@@ -772,7 +779,7 @@ FULL_TRANSLATIONS = {
         "tour_text": (
             "• Crea un Profilo per organizzare le box (es. Giochi, Lavoro).\n"
             "• Trascina file, doppio clic per comprimere e usa i pulsanti rapidi in alto.\n"
-            "• Clic destro sul Desktop -> Mostra altre opzioni per aggiungere un Boxel.\n"
+            "• Clic destro sul Desktop -> Mostra altre opzioni per gestire i Boxels.\n"
             "• Attiva la Modalità Eco in Comportamento per ridurre uso CPU, RAM e GPU."
         ),
         "save": "Salva",
