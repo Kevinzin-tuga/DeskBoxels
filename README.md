@@ -78,17 +78,17 @@
 ```
 DeskBoxels/
 ├── .github/workflows/
-│   └── build.yml                  # Automated Windows CI/CD (PyInstaller + Inno Setup + Release)
+│   └── build.yml                      # Automated Windows CI/CD (PyInstaller + Inno Setup + Release)
 ├── assets/
-│   ├── icon.png                   # Source app icon (converted to icon.ico during build)
-│   ├── cadeado_preto_fechado.png  # Lock icon (Light theme - locked)
-│   ├── cadeado_preto_aberto.png   # Lock icon (Light theme - unlocked)
-│   ├── cadeado_branco_fechado.png # Lock icon (Dark theme - locked)
-│   └── cadeado_branco_aberto.png  # Lock icon (Dark theme - unlocked)
-├── main.py                        # Core PyQt6 app, boxes, dialogs, winreg auto-start & JSON config
-├── languages_data.py              # Translations catalog for 6 languages
-├── installer.iss                  # Inno Setup script (install & update without wiping user config)
-├── LICENSE                        # MIT License
+│   ├── cadeado_branco_aberto (1).png  # Lock icon (Dark theme - unlocked)
+│   ├── cadeado_branco_fechado (1).png # Lock icon (Dark theme - locked)
+│   ├── cadeado_preto_aberto (1).png   # Lock icon (Light theme - unlocked)
+│   ├── cadeado_preto_fechado (1).png  # Lock icon (Light theme - locked)
+│   └── icon.png                       # Source app icon (converted to icon.ico during build)
+├── main.py                            # Core PyQt6 app, boxes, dialogs, winreg auto-start & JSON config
+├── languages_data.py                  # Translations catalog for 6 languages
+├── installer.iss                      # Inno Setup script (install & update without wiping user config)
+├── LICENSE                            # MIT License
 └── README.md
 ```
 ## Run & Build from Source
