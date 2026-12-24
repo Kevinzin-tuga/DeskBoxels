@@ -26,22 +26,22 @@
 
 ## Key Features
 
-* **3 Specialized Box Types:**
-  * **Normal Box:** Drag and drop files, folders, or shortcuts directly inside. Supports *internal search*, *sorting* (by name/type), and **favorite stars (`★`)**.
-  * **Notes Box:** Clean floating notepad for quick thoughts, to-do lists, and snippets — *auto-saved in real time*.
-  * **Recycle Box:** Drop any file or folder to send it directly to the **Windows Recycle Bin**. Double-click to open the Recycle Bin folder.
-* **Deep Visual Customization:**
-  * Choose between **Solid Color**, **Gradient**, **Rainbow**, or custom **Background Image**.
-  * Adjust **Opacity / Transparency** and pick colors with a full **HEX / RGB / CMYK / HSV / HSL Color Picker**.
-  * Customize **Border Styles**: *Solid*, *Rainbow*, or animated *Rotating Rainbow*.
-* **Smart Desktop Behavior:**
-  * **Auto-Hide (Roll-up):** Automatically collapses the box into a slim header bar when your mouse moves away.
-  * **Double-Click Collapse:** Quickly fold or expand any box.
-  * **Snap to Grid & Lock Position:** Keep your layout perfectly aligned and prevent accidental dragging.
-  * **Eco Mode:** Disables border animations to minimize CPU/RAM and battery usage.
-* **Full Box & Item Management:** Create, customize, and **delete any box** via the `⋯` menu or right-click. When removing an item from a Normal Box, choose whether to **move it back to the Desktop** or **remove it from the box list only** (with an optional *"Accept always"* setting).
-* **Multilingual Support:** Includes **6 languages** via `languages_data.py` with a fast, *searchable language picker*.
-* **Persistent Storage & Auto-Start:** All boxes, notes, positions, and styles are saved to `Documents/DeskBoxels_Config.json`. Automatically registers in Windows startup (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+- **3 Specialized Box Types:**
+  - **Normal Box:** Drag and drop files, folders, or shortcuts directly inside. Supports *internal search*, *sorting* (by name/type), and **favorite stars (`★`)**.
+  - **Notes Box:** Clean floating notepad for quick thoughts, to-do lists, and snippets — *auto-saved in real time*.
+  - **Recycle Box:** Drop any file or folder to send it directly to the **Windows Recycle Bin**. Double-click to open the Recycle Bin folder.
+- **Deep Visual Customization:**
+  - Choose between **Solid Color**, **Gradient**, **Rainbow**, or custom **Background Image**.
+  - Adjust **Opacity / Transparency** and pick colors with a full **HEX / RGB / CMYK / HSV / HSL Color Picker**.
+  - Customize **Border Styles**: *Solid*, *Rainbow*, or animated *Rotating Rainbow*.
+- **Smart Desktop Behavior:**
+  - **Auto-Hide (Roll-up):** Automatically collapses the box into a slim header bar when your mouse moves away.
+  - **Double-Click Collapse:** Quickly fold or expand any box.
+  - **Snap to Grid & Theme-Aware Position Lock:** Keep your layout perfectly aligned and prevent accidental dragging, with **custom lock icons that automatically adapt to the Windows Light/Dark theme** (`AppsUseLightTheme`).
+  - **Eco Mode:** Disables border animations to minimize CPU/RAM and battery usage.
+- **Full Box & Item Management:** Create, customize, and **delete any box** via the `⋯` menu or right-click. When removing an item from a Normal Box, choose whether to **move it back to the Desktop** or **remove it from the box list only** (with an optional *"Accept always"* setting).
+- **Multilingual Support:** Includes **6 languages** via `languages_data.py` with a fast, *searchable language picker*.
+- **Persistent Storage & Auto-Start:** All boxes, notes, positions, and styles are saved to `Documents/DeskBoxels_Config.json`. Automatically registers in Windows startup (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 
 ---
 
@@ -50,7 +50,7 @@
 ### 1. Installation & Seamless Updates
 1. Open the [**Releases**](https://github.com/Kevinzin-tuga/DeskBoxels/releases) page and download **`DeskBoxels-Setup.exe`**.
 2. Run **`DeskBoxels-Setup.exe`** and follow the wizard.
-   * *Optional:* Check **Create a desktop icon** and keep **Start DeskBoxels automatically when signing in to Windows** enabled.
+   - *Optional:* Check **Create a desktop icon** and keep **Start DeskBoxels automatically when signing in to Windows** enabled.
 3. **How to Update:** Whenever a new version is published, simply download and run the newest **`DeskBoxels-Setup.exe`**. It automatically closes the running app, updates the binary, restarts **DeskBoxels**, and **preserves all your boxes, notes, and settings** in `Documents/DeskBoxels_Config.json`.
 
 ### 2. Managing Boxes & Items
@@ -61,6 +61,7 @@
 | **Add Files / Folders** | **Drag & Drop** any file, folder, or shortcut into a Normal Box |
 | **Send to Recycle Bin** | **Drag & Drop** into a Recycle Box, or **Right-Click** an item → *Send to Recycle Bin* |
 | **Collapse / Expand** | **Double-Click** the box title bar |
+| **Lock / Unlock Position** | Click the **Lock icon** on the box header (adapts automatically to Windows Light/Dark theme) |
 | **Favorite an Item (`★`)** | **Right-Click** an item → *Toggle Star (Favorite)* |
 | **Create Inside a Box** | Click `⋯` → *New Folder* or *New Text File* |
 
@@ -74,49 +75,52 @@
 
 ## Project Structure
 
-```text
+```
 DeskBoxels/
 ├── .github/workflows/
-│   └── build.yml          # Automated Windows CI/CD (PyInstaller + Inno Setup + Release)
+│   └── build.yml                  # Automated Windows CI/CD (PyInstaller + Inno Setup + Release)
 ├── assets/
-│   └── icon.png           # Source app icon (converted to icon.ico during build)
-├── main.py                # Core PyQt6 app, boxes, dialogs, winreg auto-start & JSON config
-├── languages_data.py      # Translations catalog for 6 languages
-├── installer.iss          # Inno Setup script (install & update without wiping user config)
-├── LICENSE                # MIT License
+│   ├── icon.png                   # Source app icon (converted to icon.ico during build)
+│   ├── cadeado_preto_fechado.png  # Lock icon (Light theme - locked)
+│   ├── cadeado_preto_aberto.png   # Lock icon (Light theme - unlocked)
+│   ├── cadeado_branco_fechado.png # Lock icon (Dark theme - locked)
+│   └── cadeado_branco_aberto.png  # Lock icon (Dark theme - unlocked)
+├── main.py                        # Core PyQt6 app, boxes, dialogs, winreg auto-start & JSON config
+├── languages_data.py              # Translations catalog for 6 languages
+├── installer.iss                  # Inno Setup script (install & update without wiping user config)
+├── LICENSE                        # MIT License
 └── README.md
 ```
-
 ## Run & Build from Source
 
 If you want to modify or compile **DeskBoxels** yourself:
 
-```bash
-# 1. Clone the repository
-git clone [https://github.com/Kevinzin-tuga/DeskBoxels.git](https://github.com/Kevinzin-tuga/DeskBoxels.git)
-cd DeskBoxels
+1. Clone the repository:
+   git clone https://github.com/Kevinzin-tuga/DeskBoxels.git
+   cd DeskBoxels
 
-# 2. Install Python dependencies
-pip install PyQt6 pyinstaller pillow
+2. Install Python dependencies:
+   pip install PyQt6 pyinstaller pillow
 
-# 3. Run in development mode
-python main.py
-```
+3. Run in development mode:
+   python main.py
 
-To build the standalone **`.exe`** locally:
+To build the standalone .exe locally:
+pyinstaller --noconsole --onefile --clean --icon "assets/icon.ico" --add-data "languages_data.py;." --add-data "assets;assets" --name "DeskBoxels" main.py
 
-```bash
-pyinstaller --noconsole --onefile --clean --icon "assets/icon.ico" --add-data "languages_data.py;." --name "DeskBoxels" main.py
-```
-
-If you also have **Inno Setup 6** installed locally, you can build **`DeskBoxels-Setup.exe`** right after compiling `DeskBoxels.exe`:
-
-```powershell
+If you also have Inno Setup 6 installed locally, you can build DeskBoxels-Setup.exe right after compiling DeskBoxels.exe:
 New-Item -ItemType Directory -Force -Path installer_out | Out-Null
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "installer.iss"
-```
 
-*(Note: Pushing a `v*` tag to GitHub automatically triggers **GitHub Actions** to compile `DeskBoxels.exe`, package `DeskBoxels-Setup.exe`, and attach it to a new Release.)*
+(Note: Pushing a v* tag to GitHub automatically triggers GitHub Actions to compile DeskBoxels.exe, package DeskBoxels-Setup.exe, and attach it to a new Release.)
+
+---
+
+## First Release (v1.0.0)
+
+1. Commit main.py, languages_data.py, .github/workflows/build.yml, README.md, and the icons/lock assets inside assets/ to the main branch.
+2. On GitHub, go to Releases -> Draft a new release -> Choose a tag -> create tag v1.0.0 from main.
+3. Set the release title (e.g. DeskBoxels v1.0.0), click Publish release, and wait for the Build DeskBoxels Installer Release workflow in Actions to finish and attach DeskBoxels-Setup.exe.
 
 ---
 
