@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
-from PyQt6.QtCore import Qt, QPoint, QTimer, QRectF
+from PyQt6.QtCore import Qt, QPoint, QRect, QSize, QTimer, QRectF
 from PyQt6.QtGui import (
     QAction,
     QBrush,
@@ -21,6 +21,7 @@ from PyQt6.QtGui import (
     QPixmap,
     QShortcut,
 )
+from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -58,6 +59,7 @@ except Exception:
         "new_notes_box": "New Notes Box",
         "new_recycle_box": "New Recycle Box",
         "new_mirrored_box": "New Linked Folder Box",
+        "duplicate_box": "Duplicate Boxel",
         "delete_box": "Delete Box",
         "confirm_delete_box": "Delete '{title}'?",
         "dont_ask_delete_box": "Don't ask again when deleting boxes",
@@ -170,7 +172,20 @@ APP_ROOT_DIR = os.path.join(os.path.expanduser("~"), "Documents", "DeskBoxels")
 PROFILES_DIR = os.path.join(APP_ROOT_DIR, "profiles")
 META_FILE = os.path.join(APP_ROOT_DIR, "app_meta.json")
 LEGACY_CONFIG_FILE = os.path.join(os.path.expanduser("~"), "Documents", "DeskBoxels_Config.json")
+IPC_SERVER_NAME = "DeskBoxels_IPC_Channel"
 _MUTEX_HANDLE = None
+
+DEFAULT_STYLE_CFG = {
+    "bg_mode": "solid",
+    "bg_color": "#18181e",
+    "bg_color2": "#282644",
+    "bg_image": "",
+    "opacity": 170,
+    "border_mode": "solid",
+    "border_color": "#4e4f62",
+    "title_align": "left",
+    "badge_mode": "title_counter",
+}
 
 
 def sanitize_profile_folder_name(name):
@@ -178,21 +193,78 @@ def sanitize_profile_folder_name(name):
     return cleaned or "Default"
 
 
-def get_app_icon():
-    candidates = []
+def _asset_search_dirs():
+    dirs = []
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-        candidates.append(os.path.join(sys._MEIPASS, "assets", "icon.ico"))
-        candidates.append(os.path.join(sys._MEIPASS, "assets", "icon.png"))
+        dirs.append(os.path.join(sys._MEIPASS, "assets"))
+        dirs.append(sys._MEIPASS)
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    candidates.append(os.path.join(base_dir, "assets", "icon.ico"))
-    candidates.append(os.path.join(base_dir, "assets", "icon.png"))
+    dirs.append(os.path.join(base_dir, "assets"))
+    dirs.append(base_dir)
     if getattr(sys, "frozen", False):
         exe_dir = os.path.dirname(os.path.abspath(sys.executable))
-        candidates.append(os.path.join(exe_dir, "assets", "icon.ico"))
-        candidates.append(os.path.join(exe_dir, "assets", "icon.png"))
+        dirs.append(os.path.join(exe_dir, "assets"))
+        dirs.append(exe_dir)
+    return dirs
 
-    for p in candidates:
-        if os.path.exists(p):
+
+def _find_asset_file(candidates):
+    for name in candidates:
+        for d in _asset_search_dirs():
+            p = os.path.join(d, name)
+            if os.path.exists(p):
+                return p
+    return None
+
+
+def is_windows_light_theme():
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+        key_path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_READ) as key:
+            val, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
+            return int(val) == 1
+    except Exception:
+        return False
+
+
+def get_lock_icon(locked: bool) -> QIcon:
+    use_light_theme = is_windows_light_theme()
+    if use_light_theme:
+        candidates = (
+            ["cadeado_preto_fechado.png", "cadeado_preto_fechado (1).png", "cadeado_preto_fechado_(1).png"]
+            if locked
+            else ["cadeado_preto_aberto.png", "cadeado_preto_aberto (1).png", "cadeado_preto_aberto_(1).png"]
+        )
+    else:
+        candidates = (
+            ["cadeado_branco_fechado.png", "cadeado_branco_fechado (1).png", "cadeado_branco_fechado_(1).png"]
+            if locked
+            else ["cadeado_branco_aberto.png", "cadeado_branco_aberto (1).png", "cadeado_branco_aberto_(1).png"]
+        )
+
+    img_path = _find_asset_file(candidates)
+    if not img_path:
+        return QIcon()
+
+    pm = QPixmap(img_path)
+    if pm.isNull():
+        return QIcon()
+
+    crop_w = max(1, int(pm.width() * 0.36))
+    crop_h = max(1, int(pm.height() * 0.36))
+    crop_x = max(0, (pm.width() - crop_w) // 2)
+    crop_y = max(0, (pm.height() - crop_h) // 2)
+    cropped = pm.copy(QRect(crop_x, crop_y, crop_w, crop_h))
+    return QIcon(cropped)
+
+
+def get_app_icon():
+    for name in ("icon.ico", "icon.png"):
+        p = _find_asset_file([name])
+        if p:
             ico = QIcon(p)
             if not ico.isNull():
                 return ico
@@ -206,8 +278,19 @@ def get_launch_command_prefix():
     return f'"{sys.executable}" "{script_path}"'
 
 
+def send_ipc_command(cmd):
+    sock = QLocalSocket()
+    sock.connectToServer(IPC_SERVER_NAME)
+    if sock.waitForConnected(400):
+        sock.write(cmd.encode("utf-8"))
+        sock.flush()
+        sock.waitForBytesWritten(300)
+        sock.disconnectFromServer()
+        return True
+    return False
+
+
 def acquire_single_instance_mutex():
-    """Prevents multiple DeskBoxels instances from launching at once on Windows."""
     global _MUTEX_HANDLE
     if sys.platform != "win32":
         return True
@@ -216,7 +299,7 @@ def acquire_single_instance_mutex():
         handle = kernel32.CreateMutexW(None, False, "Local\\DeskBoxels_SingleInstance_Mutex")
         if not handle:
             return True
-        if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+        if kernel32.GetLastError() == 183:
             kernel32.CloseHandle(handle)
             return False
         _MUTEX_HANDLE = handle
@@ -280,7 +363,6 @@ def send_to_windows_recycle_bin(path):
 
 
 def list_windows_recycle_bin_items():
-    """Returns a list of (name, original_path) currently in the Windows Recycle Bin."""
     if sys.platform != "win32":
         return []
     try:
@@ -335,7 +417,6 @@ def ensure_windows_integration(lang="en"):
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_key, 0, winreg.KEY_SET_VALUE) as key:
             winreg.SetValueEx(key, "DeskBoxels", 0, winreg.REG_SZ, prefix)
 
-        # Right-click menu on Desktop background (and 'Show more options' in Windows 11)
         shell_base = r"Software\Classes\Directory\Background\shell"
         add_key = rf"{shell_base}\DeskBoxelsAdd"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, add_key) as k:
@@ -407,6 +488,8 @@ def default_profile_config(profile_name, lang="en"):
         "snap_grid": False,
         "eco_mode": False,
         "tour_shown": False,
+        "last_style_cfg": dict(DEFAULT_STYLE_CFG),
+        "last_show_search": False,
         "boxes": [],
     }
 
@@ -448,9 +531,6 @@ def save_profile_config(cfg_path, cfg):
         json.dump(cfg, f, indent=2, ensure_ascii=False)
 
 
-# ==========================================
-# LANGUAGE SEARCH DIALOG (SINGLE LANGUAGE PICKER)
-# ==========================================
 class LanguageSearchDialog(QDialog):
     def __init__(self, parent, current_lang="en"):
         super().__init__(parent)
@@ -518,9 +598,6 @@ class LanguageSearchDialog(QDialog):
             self.accept()
 
 
-# ==========================================
-# COLOR PICKER WITH RAINBOW HUE BAR
-# ==========================================
 class SatValSquare(QWidget):
     def __init__(self, picker):
         super().__init__()
@@ -710,9 +787,6 @@ class RichColorPickerDialog(QDialog):
         )
 
 
-# ==========================================
-# SETTINGS DIALOG (DYNAMICALLY TRANSLATED)
-# ==========================================
 class SettingsDialog(QDialog):
     def __init__(self, box):
         super().__init__(box)
@@ -747,7 +821,6 @@ class SettingsDialog(QDialog):
         main = QVBoxLayout(self)
         self.tabs = QTabWidget()
 
-        # Tab 1: Appearance
         self.t_app = QWidget()
         self.f_app = QFormLayout(self.t_app)
 
@@ -799,7 +872,6 @@ class SettingsDialog(QDialog):
 
         self.tabs.addTab(self.t_app, "")
 
-        # Tab 2: Behavior
         self.t_beh = QWidget()
         v_beh = QVBoxLayout(self.t_beh)
 
@@ -844,7 +916,6 @@ class SettingsDialog(QDialog):
         v_beh.addStretch()
         self.tabs.addTab(self.t_beh, "")
 
-        # Tab 3: General
         self.t_gen = QWidget()
         self.f_gen = QFormLayout(self.t_gen)
 
@@ -1016,12 +1087,15 @@ class SettingsDialog(QDialog):
         self.cfg["bg_mode"] = self.bg_mode.currentData() or "solid"
         self.cfg["opacity"] = self.opacity_slider.value()
         self.cfg["border_mode"] = self.border_mode.currentData() or "solid"
-        self.box.style_cfg = self.cfg
+        self.box.style_cfg = dict(self.cfg)
         self.box.show_search = self.cb_search.isChecked()
         self.box.is_locked = self.cb_lock.isChecked()
         self.box.auto_hide = self.cb_autohide.isChecked()
         self.box.mirrored_folder = self.temp_mirror or None
         self.box.load_bg_pixmap()
+
+        self.mgr.last_style_cfg = dict(self.cfg)
+        self.mgr.last_show_search = self.box.show_search
 
         self.mgr.move_from_desktop = self.cb_move_desktop.isChecked()
         self.mgr.show_counter = self.cb_counter.isChecked()
@@ -1038,9 +1112,6 @@ class SettingsDialog(QDialog):
         self.mgr.save_state()
 
 
-# ==========================================
-# REMOVE CHOICE DIALOG
-# ==========================================
 class RemoveChoiceDialog(QDialog):
     def __init__(self, parent_box, item_name):
         super().__init__(parent_box)
@@ -1096,9 +1167,6 @@ class RemoveChoiceDialog(QDialog):
             self.accept()
 
 
-# ==========================================
-# DELETE BOX CONFIRMATION DIALOG
-# ==========================================
 class DeleteBoxDialog(QDialog):
     def __init__(self, parent_box, title_text):
         super().__init__(parent_box)
@@ -1131,9 +1199,6 @@ class DeleteBoxDialog(QDialog):
         layout.addLayout(btns)
 
 
-# ==========================================
-# DROP LIST
-# ==========================================
 class DropListWidget(QListWidget):
     def __init__(self, parent_box):
         super().__init__(parent_box)
@@ -1223,9 +1288,6 @@ class DropListWidget(QListWidget):
         menu.exec(self.mapToGlobal(pos))
 
 
-# ==========================================
-# DESKBOX (Normal / Notes / Recycle / Mirror)
-# ==========================================
 class DeskBox(QWidget):
     def __init__(self, app_manager, data=None):
         super().__init__()
@@ -1247,21 +1309,13 @@ class DeskBox(QWidget):
         self.mirrored_folder = data.get("mirrored_folder")
         self.is_locked = bool(data.get("is_locked", False))
         self.auto_hide = bool(data.get("auto_hide", False))
-        self.show_search = bool(data.get("show_search", False))
+        self.show_search = bool(data.get("show_search", app_manager.last_show_search))
+        self.saved_height = int(data.get("height", 260))
         self.base_dir = data.get("base_dir") or os.path.join(app_manager.profile_dir, "items")
         os.makedirs(self.base_dir, exist_ok=True)
 
-        self.style_cfg = data.get("style_cfg", {
-            "bg_mode": "solid",
-            "bg_color": "#18181e",
-            "bg_color2": "#282644",
-            "bg_image": "",
-            "opacity": 170,
-            "border_mode": "solid",
-            "border_color": "#4e4f62",
-            "title_align": "left",
-            "badge_mode": "title_counter",
-        })
+        default_style = dict(app_manager.last_style_cfg or DEFAULT_STYLE_CFG)
+        self.style_cfg = dict(data.get("style_cfg", default_style))
 
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -1269,8 +1323,8 @@ class DeskBox(QWidget):
             | Qt.WindowType.WindowStaysOnBottomHint
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(data.get("width", 310), data.get("height", 260))
-        self.move(data.get("x", 120), data.get("y", 120))
+        self.resize(int(data.get("width", 310)), self.saved_height)
+        self.move(int(data.get("x", 120)), int(data.get("y", 120)))
         self.setAcceptDrops(True)
 
         self.outer = QVBoxLayout(self)
@@ -1287,7 +1341,7 @@ class DeskBox(QWidget):
         header.addWidget(self.title_label, 1)
 
         quick_btn_style = """
-            QPushButton { color:rgba(255,255,255,190); background:transparent; border:none; font-size:12px; padding:2px 5px; border-radius:5px; }
+            QPushButton { color:rgba(255,255,255,190); background:transparent; border:none; font-size:12px; padding:2px 6px; border-radius:5px; }
             QPushButton:hover { background-color:rgba(255,255,255,30); color:white; }
         """
         self.fold_btn = QPushButton("−")
@@ -1295,8 +1349,12 @@ class DeskBox(QWidget):
         self.fold_btn.clicked.connect(lambda: self.toggle_collapse())
         header.addWidget(self.fold_btn)
 
-        self.lock_btn = QPushButton("🔓")
-        self.lock_btn.setStyleSheet(quick_btn_style)
+        self.lock_btn = QPushButton("")
+        self.lock_btn.setFlat(True)
+        self.lock_btn.setStyleSheet("""
+            QPushButton { background:transparent; border:none; padding:2px 5px; border-radius:5px; }
+            QPushButton:hover { background-color:rgba(255,255,255,28); }
+        """)
         self.lock_btn.clicked.connect(self._toggle_lock_quick)
         header.addWidget(self.lock_btn)
 
@@ -1594,7 +1652,15 @@ class DeskBox(QWidget):
         amap = {"left": Qt.AlignmentFlag.AlignLeft, "center": Qt.AlignmentFlag.AlignCenter, "right": Qt.AlignmentFlag.AlignRight}
         self.title_label.setAlignment(amap.get(self.style_cfg.get("title_align", "left"), Qt.AlignmentFlag.AlignLeft))
 
-        self.lock_btn.setText("🔒" if self.is_locked else "🔓")
+        lock_ico = get_lock_icon(self.is_locked)
+        if not lock_ico.isNull():
+            self.lock_btn.setIcon(lock_ico)
+            self.lock_btn.setIconSize(QSize(14, 14))
+            self.lock_btn.setText("")
+        else:
+            self.lock_btn.setIcon(QIcon())
+            self.lock_btn.setText("●" if self.is_locked else "○")
+        self.lock_btn.setToolTip(self.tr("cb_lock"))
         self.fold_btn.setText("+" if self.is_collapsed else "−")
 
         self.search_bar.setPlaceholderText(self.tr("search_placeholder"))
@@ -1629,7 +1695,7 @@ class DeskBox(QWidget):
             self.saved_height = self.height()
             self.resize(self.width(), 44)
         else:
-            self.resize(self.width(), getattr(self, "saved_height", 260))
+            self.resize(self.width(), self.saved_height)
         self.refresh_ui()
 
     def enterEvent(self, event):
@@ -1682,6 +1748,7 @@ class DeskBox(QWidget):
         menu.addAction(self.tr("new_notes_box"), lambda: self.app_manager.create_box("notes"))
         menu.addAction(self.tr("new_recycle_box"), lambda: self.app_manager.create_box("recycle"))
         menu.addAction(self.tr("new_mirrored_box"), lambda: self.app_manager.create_box("mirror"))
+        menu.addAction(self.tr("duplicate_box"), lambda: self.app_manager.duplicate_box(self))
 
         if self.box_type == "recycle":
             menu.addSeparator()
@@ -1794,9 +1861,6 @@ class DeskBox(QWidget):
         }
 
 
-# ==========================================
-# COMPACT QUICK-CREATE CHIP (LOW RESOURCE)
-# ==========================================
 class QuickCreateBar(QWidget):
     def __init__(self, app_manager):
         super().__init__()
@@ -1880,6 +1944,11 @@ class DeskBoxelsApp:
         if not self.app_icon.isNull():
             self.qt_app.setWindowIcon(self.app_icon)
 
+        QLocalServer.removeServer(IPC_SERVER_NAME)
+        self.ipc_server = QLocalServer(self.qt_app)
+        self.ipc_server.newConnection.connect(self._on_ipc_connection)
+        self.ipc_server.listen(IPC_SERVER_NAME)
+
         self.meta = load_meta()
         self.lang = self.meta.get("language", "en")
         if self.lang not in TRANSLATIONS:
@@ -1928,6 +1997,8 @@ class DeskBoxelsApp:
         self.profile_cfg_path = ""
         self.profile_display_name = ""
         self.config = {}
+        self.last_style_cfg = dict(DEFAULT_STYLE_CFG)
+        self.last_show_search = False
 
         icon_for_tray = self.app_icon if not self.app_icon.isNull() else self.qt_app.style().standardIcon(
             self.qt_app.style().StandardPixmap.SP_ComputerIcon
@@ -1950,6 +2021,18 @@ class DeskBoxelsApp:
             self.show_tour()
             self.config["tour_shown"] = True
             self.save_state()
+
+    def _on_ipc_connection(self):
+        sock = self.ipc_server.nextPendingConnection()
+        if not sock:
+            return
+        sock.waitForReadyRead(250)
+        cmd = bytes(sock.readAll()).decode("utf-8", errors="ignore").strip()
+        sock.disconnectFromServer()
+        if cmd == "NEW_BOX":
+            self.create_box("normal")
+        elif cmd == "TOGGLE_BOXES":
+            self.toggle_all_boxes()
 
     def _clear_boxes(self):
         for b in self.boxes:
@@ -1976,6 +2059,8 @@ class DeskBoxelsApp:
         self.always_delete_box = bool(self.config.get("always_delete_box", False))
         self.snap_grid = bool(self.config.get("snap_grid", False))
         self.eco_mode = bool(self.config.get("eco_mode", False))
+        self.last_style_cfg = dict(self.config.get("last_style_cfg", DEFAULT_STYLE_CFG))
+        self.last_show_search = bool(self.config.get("last_show_search", False))
 
         saved_boxes = self.config.get("boxes", [])
         if saved_boxes:
@@ -2056,12 +2141,35 @@ class DeskBoxelsApp:
     def create_box(self, box_type="normal"):
         self.boxes_visible = True
         self.quick_bar.show()
-        b = DeskBox(self, {"box_type": box_type})
+        new_data = {
+            "box_type": box_type,
+            "style_cfg": dict(self.last_style_cfg),
+            "show_search": self.last_show_search,
+        }
+        b = DeskBox(self, new_data)
         if self.boxes:
             off = (len(self.boxes) % 8) * 32
             b.move(120 + off, 120 + off)
         b.show()
         self.boxes.append(b)
+        self.save_state()
+
+    def duplicate_box(self, src_box):
+        self.boxes_visible = True
+        self.quick_bar.show()
+        d = src_box.to_dict()
+        d["x"] = int(d.get("x", 120)) + 28
+        d["y"] = int(d.get("y", 120)) + 28
+        d["style_cfg"] = dict(d.get("style_cfg", DEFAULT_STYLE_CFG))
+        d["items"] = list(d.get("items", []))
+        d["starred"] = list(d.get("starred", []))
+        if d.get("title"):
+            d["title"] = f"{d['title']} (Copy)"
+        b = DeskBox(self, d)
+        b.show()
+        self.boxes.append(b)
+        self.last_style_cfg = dict(d["style_cfg"])
+        self.last_show_search = bool(d.get("show_search", False))
         self.save_state()
 
     def delete_box(self, box):
@@ -2102,6 +2210,8 @@ class DeskBoxelsApp:
         self.config["always_delete_box"] = self.always_delete_box
         self.config["snap_grid"] = self.snap_grid
         self.config["eco_mode"] = self.eco_mode
+        self.config["last_style_cfg"] = dict(self.last_style_cfg)
+        self.config["last_show_search"] = self.last_show_search
         self.config["boxes"] = [b.to_dict() for b in self.boxes]
         save_profile_config(self.profile_cfg_path, self.config)
         self.meta["active_profile"] = self.active_profile_folder
@@ -2112,15 +2222,21 @@ class DeskBoxelsApp:
         self.save_state()
         for b in self.boxes:
             b.anim_timer.stop()
+        self.ipc_server.close()
         self.quick_bar.hide()
         self.tray.hide()
         self.qt_app.quit()
 
 
 if __name__ == "__main__":
-    if not acquire_single_instance_mutex():
-        sys.exit(0)
     app = QApplication(sys.argv)
+    if not acquire_single_instance_mutex():
+        if "--new-box" in sys.argv:
+            send_ipc_command("NEW_BOX")
+        elif "--toggle-boxes" in sys.argv:
+            send_ipc_command("TOGGLE_BOXES")
+        sys.exit(0)
+
     app.setQuitOnLastWindowClosed(False)
     manager = DeskBoxelsApp(app)
 
