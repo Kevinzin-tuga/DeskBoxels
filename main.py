@@ -7,7 +7,10 @@ import re
 import shutil
 import subprocess
 import sys
-from PyQt6.QtCore import Qt, QPoint, QRect, QSize, QTimer, QRectF
+import time
+from pathlib import Path
+from PyQt6.QtCore import Qt, QPoint, QRect, QSize, QTimer, QRectF, QMimeData, QUrl
+from PyQt6.QtGui import QDrag
 from PyQt6.QtGui import (
     QAction,
     QBrush,
@@ -331,6 +334,82 @@ def is_windows_light_theme():
         return False
 
 
+def get_windows_accent_color() -> str:
+    """Obtém a cor de destaque (accent) do Windows."""
+    if sys.platform != "win32":
+        return "#0078d7"
+    try:
+        import winreg
+        key_path = r"Software\Microsoft\Windows\DWM"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_READ) as key:
+            val, _ = winreg.QueryValueEx(key, "ColorizationColor")
+            # Valor é BGR no formato 0x00BBGGRR
+            b = (val >> 16) & 0xFF
+            g = (val >> 8) & 0xFF
+            r = val & 0xFF
+            return f"#{r:02x}{g:02x}{b:02x}"
+    except Exception:
+        return "#0078d7"
+
+
+class ClipboardMonitor:
+    """Monitora o clipboard para histórico de cópia/colar."""
+
+    def __init__(self, callback=None):
+        self.callback = callback
+        self._last_text = None
+        self._timer = None
+        self._history = []
+        self._max_history = 50
+
+    def start(self, app):
+        if sys.platform != "win32":
+            return
+        try:
+            from PyQt6.QtCore import QTimer
+            self._timer = QTimer(app.qt_app)
+            self._timer.timeout.connect(self._check_clipboard)
+            self._timer.start(1000)  # verifica a cada segundo
+            # Inicializa com o conteúdo atual
+            cb = app.qt_app.clipboard()
+            if cb:
+                self._last_text = cb.text()
+        except Exception:
+            pass
+
+    def stop(self):
+        if self._timer:
+            self._timer.stop()
+            self._timer = None
+
+    def _check_clipboard(self):
+        try:
+            cb = QApplication.clipboard()
+            if not cb:
+                return
+            text = cb.text()
+            if text and text != self._last_text and text.strip():
+                self._last_text = text
+                entry = {
+                    "text": text,
+                    "time": time.time(),
+                }
+                self._history.insert(0, entry)
+                if len(self._history) > self._max_history:
+                    self._history.pop()
+                if self.callback:
+                    self.callback(entry)
+        except Exception:
+            pass
+
+    def get_history(self) -> list:
+        return list(self._history)
+
+    def clear_history(self):
+        self._history.clear()
+        self._last_text = None
+
+
 def get_lock_icon(locked: bool) -> QIcon:
     use_light_theme = is_windows_light_theme()
     if use_light_theme:
@@ -412,6 +491,53 @@ def get_desktop_dir():
     return os.path.join(os.path.expanduser("~"), "Desktop")
 
 
+def search_desktop_files(query: str, limit: int = 50) -> list[str]:
+    """Pesquisa ficheiros e pastas no Desktop pelo nome (case-insensitive)."""
+    desktop = get_desktop_dir()
+    if not os.path.exists(desktop):
+        return []
+    results = []
+    q = query.strip().lower()
+    if not q:
+        return results
+    for root, dirs, files in os.walk(desktop):
+        # Ignora pastas ocultas do sistema
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for name in files + dirs:
+            if q in name.lower():
+                results.append(os.path.join(root, name))
+                if len(results) >= limit:
+                    return results
+    return results
+
+
+def get_file_category_icon(path: str) -> str:
+    """Retorna emoji por categoria de ficheiro."""
+    if os.path.isdir(path):
+        return "📁"
+    ext = os.path.splitext(path)[1].lower()
+    icon_map = {
+        ".png": "🖼️", ".jpg": "🖼️", ".jpeg": "🖼️", ".webp": "🖼️", ".gif": "🖼️", ".bmp": "🖼️", ".svg": "🖼️", ".ico": "🖼️",
+        ".pdf": "📄", ".doc": "📄", ".docx": "📄", ".txt": "📄", ".md": "📄", ".rtf": "📄", ".odt": "📄",
+        ".xls": "📊", ".xlsx": "📊", ".csv": "📊", ".ppt": "📊", ".pptx": "📊",
+        ".zip": "📦", ".rar": "📦", ".7z": "📦", ".tar": "📦", ".gz": "📦",
+        ".mp3": "🎵", ".wav": "🎵", ".flac": "🎵", ".ogg": "🎵", ".mp4": "🎬", ".mkv": "🎬", ".avi": "🎬", ".mov": "🎬", ".webm": "🎬",
+        ".py": "🐍", ".js": "📜", ".ts": "📜", ".html": "🌐", ".css": "🎨", ".json": "📋", ".xml": "📋",
+        ".exe": "⚙️", ".msi": "⚙️", ".bat": "⚙️", ".cmd": "⚙️", ".ps1": "⚙️",
+        ".lnk": "🔗", ".url": "🔗",
+    }
+    return icon_map.get(ext, "📄")
+
+
+def show_system_notification(title: str, message: str, icon: QSystemTrayIcon.MessageIcon = QSystemTrayIcon.MessageIcon.Information):
+    """Mostra uma notificação na bandeja do sistema."""
+    try:
+        # Esta função será chamada pelo app_manager que tem acesso ao tray
+        pass
+    except Exception:
+        pass
+
+
 def unique_dest_path(folder, filename):
     dest = os.path.join(folder, filename)
     if not os.path.exists(dest):
@@ -465,6 +591,34 @@ def send_to_windows_recycle_bin(path):
             return True
         except Exception:
             return False
+    return False
+
+
+def send_webhook_notification(webhook_url: str, title: str, message: str, color: int = 0x3a7bd5):
+    """Envia uma notificação via webhook (Discord/Slack/Generic)."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import json as _json
+        payload = {
+            "embeds": [{
+                "title": title,
+                "description": message,
+                "color": color,
+                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime()),
+            }]
+        }
+        data = _json.dumps(payload).encode("utf-8")
+        req = subprocess.Popen(
+            ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command",
+             f"Invoke-WebRequest -Uri '{webhook_url}' -Method Post -ContentType 'application/json' -Body '{_json.dumps(payload)}'"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        return True
+    except Exception:
+        return False
     return False
 
 
@@ -524,6 +678,8 @@ def ensure_windows_integration(lang="en"):
             winreg.SetValueEx(key, "DeskBoxels", 0, winreg.REG_SZ, prefix)
 
         shell_base = r"Software\Classes\Directory\Background\shell"
+
+        # Adicionar Boxel
         add_key = rf"{shell_base}\DeskBoxelsAdd"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, add_key) as k:
             winreg.SetValueEx(k, "", 0, winreg.REG_SZ, get_tr(lang, "shell_add_boxel"))
@@ -532,6 +688,7 @@ def ensure_windows_integration(lang="en"):
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{add_key}\command") as kc:
             winreg.SetValueEx(kc, "", 0, winreg.REG_SZ, f"{prefix} --new-box")
 
+        # Mostrar/Ocultar Boxels
         toggle_key = rf"{shell_base}\DeskBoxelsToggle"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, toggle_key) as kt:
             winreg.SetValueEx(kt, "", 0, winreg.REG_SZ, get_tr(lang, "shell_toggle_boxes"))
@@ -539,6 +696,16 @@ def ensure_windows_integration(lang="en"):
                 winreg.SetValueEx(kt, "Icon", 0, winreg.REG_SZ, os.path.abspath(sys.executable))
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{toggle_key}\command") as ktc:
             winreg.SetValueEx(ktc, "", 0, winreg.REG_SZ, f"{prefix} --toggle-boxes")
+
+        # Adicionar item ao DeskBoxels (menu de contexto em ficheiros/pastas)
+        file_key = rf"{shell_base}\DeskBoxelsAddToBox"
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, file_key) as k:
+            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "Add to DeskBoxels")
+            if getattr(sys, "frozen", False):
+                winreg.SetValueEx(k, "Icon", 0, winreg.REG_SZ, os.path.abspath(sys.executable))
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"{file_key}\command") as kc:
+            winreg.SetValueEx(kc, "", 0, winreg.REG_SZ, f'{prefix} --add-item "%1"')
+
     except Exception:
         pass
 
@@ -600,6 +767,7 @@ def default_profile_config(profile_name, lang="en"):
         "tour_shown": False,
         "last_style_cfg": dict(DEFAULT_STYLE_CFG),
         "last_show_search": False,
+        "webhook_url": "",
         "stats": {"items_added": 0, "items_removed": 0, "boxes_deleted": 0},
         "boxes": [],
     }
@@ -1136,6 +1304,12 @@ class SettingsDialog(QDialog):
         self.btn_tour.clicked.connect(lambda: self.mgr.show_tour(self.temp_lang))
         self.f_gen.addRow(self.lbl_tour_row, self.btn_tour)
 
+        self.lbl_webhook_row = QLabel()
+        self.btn_webhook = QLineEdit(self.mgr.webhook_url)
+        self.btn_webhook.setPlaceholderText("Webhook URL (Discord/Slack/Generic)")
+        self.btn_webhook.setStyleSheet("background: #272934; color: white; border: 1px solid #404354; border-radius: 6px; padding: 5px;")
+        self.f_gen.addRow(self.lbl_webhook_row, self.btn_webhook)
+
         self.tabs.addTab(self.t_gen, "")
         main.addWidget(self.tabs)
 
@@ -1240,6 +1414,9 @@ class SettingsDialog(QDialog):
         self.lbl_tour_row.setText(get_tr(lang, "lbl_help"))
         self.btn_tour.setText(get_tr(lang, "btn_show_tour"))
 
+        self.lbl_webhook_row.setText("Webhook URL:")
+        self.btn_webhook.setPlaceholderText("Webhook URL (Discord/Slack/Generic)")
+
         self.btn_save.setText(get_tr(lang, "save"))
         self.btn_cancel.setText(get_tr(lang, "cancel"))
         self._rebuild_combos()
@@ -1317,6 +1494,7 @@ class SettingsDialog(QDialog):
 
         self.mgr.last_style_cfg = dict(self.cfg)
         self.mgr.last_show_search = self.box.show_search
+        self.mgr.webhook_url = self.btn_webhook.text().strip()
 
         self.mgr.move_from_desktop = self.cb_move_desktop.isChecked()
         self.mgr.show_counter = self.cb_counter.isChecked()
@@ -1423,9 +1601,25 @@ class DropListWidget(QListWidget):
         self.parent_box = parent_box
         self.setAcceptDrops(True)
         self.viewport().setAcceptDrops(True)
+        self.setDragEnabled(True)
+        self.setDragDropMode(QListWidget.DragDropMode.DropOnly)
+        self.setDefaultDropAction(Qt.DropAction.CopyAction)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self.on_item_menu)
         self.itemDoubleClicked.connect(self.open_item)
+
+    def startDrag(self, supportedActions):
+        item = self.currentItem()
+        if not item:
+            return
+        path = item.data(Qt.ItemDataRole.UserRole)
+        if not path or not os.path.exists(path):
+            return
+        mime_data = QMimeData()
+        mime_data.setUrls([QUrl.fromLocalFile(path)])
+        drag = QDrag(self)
+        drag.setMimeData(mime_data)
+        drag.exec(supportedActions)
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():
@@ -1519,6 +1713,7 @@ class DeskBox(QWidget):
         self._recycle_entries = []
         self._hover_pos = QPoint(-200, -200)
         self._is_hovered = False
+        self.note_reminders = list(data.get("note_reminders", []))
 
         data = data or {}
         self.box_type = data.get("box_type", "normal")
@@ -1647,6 +1842,7 @@ class DeskBox(QWidget):
         self.refresh_ui()
         if self.box_type == "system":
             self._refresh_system_widget()
+        self._setup_widget_content()
 
     def _refresh_system_widget(self):
         if self.box_type != "system" or not self.app_manager.hw_monitor or self.is_collapsed or self.app_manager.eco_mode:
@@ -1667,6 +1863,54 @@ class DeskBox(QWidget):
             f"{temp_part}"
         )
 
+    def _setup_widget_content(self):
+        """Setup widget v2.0 content inside the box (replaces old dialog-based widgets)."""
+        import widgets_suite as ws
+
+        widget_box_types = {
+            "stream_deck", "drip_player", "qr_share", "quick_calc",
+            "color_picker", "quick_timer", "window_deck", "drop_zone", "weather",
+        }
+
+        if self.box_type not in widget_box_types:
+            return
+
+        # Hide standard box content for widget boxes
+        self.search_bar.setVisible(False)
+        self.item_list.setVisible(False)
+        self.notes_edit.setVisible(False)
+        self.hint_label.setVisible(False)
+        self.sys_label.setVisible(False)
+
+        # Create widget instance
+        self.widget_instance = None
+        try:
+            if self.box_type == "stream_deck":
+                self.widget_instance = ws.StreamDeckWidget(self.content_area)
+            elif self.box_type == "drip_player":
+                self.widget_instance = ws.DripMiniPlayerWidget(self.content_area)
+            elif self.box_type == "qr_share":
+                self.widget_instance = ws.MobileQRWidget(self.content_area)
+            elif self.box_type == "quick_calc":
+                self.widget_instance = ws.QuickCalcConverterWidget(self.content_area)
+            elif self.box_type == "color_picker":
+                self.widget_instance = ws.ColorPickerWidget(self.content_area)
+            elif self.box_type == "quick_timer":
+                self.widget_instance = ws.QuickTimerWidget(self.content_area)
+            elif self.box_type == "window_deck":
+                self.widget_instance = ws.WindowDeckWidget(self.content_area)
+            elif self.box_type == "drop_zone":
+                self.widget_instance = ws.DropZoneWidget(self.content_area)
+            elif self.box_type == "weather":
+                self.widget_instance = ws.WeatherWidget("Porto", self.content_area)
+
+            if self.widget_instance:
+                cl = self.content_area.layout()
+                cl.addWidget(self.widget_instance)
+                self.widget_instance.show()
+        except Exception as exc:
+            print(f"[DeskBoxels] Error setting up widget {self.box_type}: {exc}")
+
     def _toggle_lock_quick(self):
         self.is_locked = not self.is_locked
         self.refresh_ui()
@@ -1676,6 +1920,27 @@ class DeskBox(QWidget):
         self.note_text = self.notes_edit.toPlainText()
         self.app_manager.save_state()
 
+    def _check_note_reminders(self):
+        """Verifica se há lembretes de notas para disparar."""
+        if self.box_type != "notes":
+            return
+        now = time.time()
+        reminders = self.note_reminders or []
+        due = [r for r in reminders if r.get("due") and now >= r["due"] and not r.get("fired")]
+        for r in due:
+            r["fired"] = True
+            self.app_manager.tray.showMessage(
+                "DeskBoxels — Note Reminder",
+                r.get("text", "Note reminder"),
+                QSystemTrayIcon.MessageIcon.Information,
+                5000,
+            )
+            wh = self.app_manager.config.get("webhook_url", "")
+            if wh:
+                send_webhook_notification(wh, "DeskBoxels Note Reminder", r.get("text", "Note reminder"))
+        if due:
+            self.app_manager.save_state()
+
     def _tick(self):
         if self.is_collapsed:
             return
@@ -1684,6 +1949,7 @@ class DeskBox(QWidget):
         if self.style_cfg.get("border_mode") == "rotating_rainbow":
             self.border_angle = (self.border_angle + 4.0) % 360.0
             self.update()
+        self._check_note_reminders()
 
     def load_bg_pixmap(self):
         img = self.style_cfg.get("bg_image", "")
@@ -1750,6 +2016,19 @@ class DeskBox(QWidget):
         return get_tr(self.app_manager.lang, key)
 
     def get_display_title(self):
+        widget_titles = {
+            "stream_deck": "Stream Deck",
+            "drip_player": "Drip Mini-Player",
+            "qr_share": "QR Code (Mobile)",
+            "quick_calc": "Quick Calc / Converter",
+            "color_picker": "Color Picker",
+            "quick_timer": "Quick Timer",
+            "window_deck": "Window Deck",
+            "drop_zone": "Drop Zone",
+            "weather": "Weather",
+        }
+        if self.box_type in widget_titles:
+            return self.raw_title or widget_titles[self.box_type]
         if self.box_type == "system":
             base = self.raw_title or "Hardware"
         elif self.box_type == "recycle":
@@ -2133,9 +2412,24 @@ class DeskBox(QWidget):
             ("quick_timer", self.tr("quick_timer")),
             ("window_deck", self.tr("window_deck")),
             ("drop_zone", self.tr("drop_zone")),
-            ("weather", "Meteorologia"),
+            ("weather", "Weather"),
         ]:
-            widgets_m.addAction(w_label, lambda wk=w_key: self.app_manager.open_suite_widget(wk))
+            widgets_m.addAction(w_label, lambda wk=w_key: self.app_manager.create_widget_box(wk))
+
+        menu.addSeparator()
+
+        # Auto-categorização para esta caixa (se for normal)
+        if self.box_type == "normal":
+            cat_m = menu.addMenu("📂 Auto-Category (Downloads Organizer)")
+            for cat_name, cat_key in [
+                ("Images", "images"), ("Documents", "docs"), ("Archives", "archives"),
+                ("Media", "media"), ("Code", "code"), ("None", "none"),
+            ]:
+                cat_m.addAction(cat_name, lambda ck=cat_key: self._set_auto_cat(ck))
+
+        menu.addSeparator()
+        search_m = menu.addMenu("🔍 Desktop Search")
+        search_m.addAction("Search Desktop Files...", lambda: self.app_manager.desktop_search_from_box(self))
 
         if self.box_type == "recycle":
             menu.addSeparator()
@@ -2170,6 +2464,14 @@ class DeskBox(QWidget):
         menu.addAction(self.tr("exit"), self.app_manager.quit_app)
 
         menu.exec(global_pos or self.menu_btn.mapToGlobal(QPoint(0, self.menu_btn.height())))
+
+    def _set_auto_cat(self, category: str):
+        if category == "none":
+            self.style_cfg.pop("_auto_cat", None)
+        else:
+            self.style_cfg["_auto_cat"] = category
+        self.refresh_ui()
+        self.app_manager.save_state()
 
     def _sort(self, by):
         self.app_manager.push_undo_snapshot()
@@ -2245,6 +2547,7 @@ class DeskBox(QWidget):
             "starred": self.starred_paths,
             "item_tags": self.item_tags,
             "note_text": self.note_text,
+            "note_reminders": self.note_reminders,
             "mirrored_folder": self.mirrored_folder,
             "is_locked": self.is_locked,
             "auto_hide": self.auto_hide,
@@ -2343,6 +2646,7 @@ class DeskBoxelsApp:
 
         self.hw_monitor = HardwareMonitor() if HardwareMonitor else None
         self.smart_ai = LocalSmartAI() if LocalSmartAI else None
+        self.clipboard_monitor = ClipboardMonitor(callback=self._on_clipboard_change) if sys.platform == "win32" else None
         self.undo_stack = []
 
         QLocalServer.removeServer(IPC_SERVER_NAME)
@@ -2443,6 +2747,16 @@ class DeskBoxelsApp:
             self.show_tour()
             self.config["tour_shown"] = True
             self.save_state()
+
+        self._start_download_watcher()
+
+        if self.clipboard_monitor:
+            self.clipboard_monitor.start(self)
+
+        self._theme_timer = QTimer(self.qt_app)
+        self._theme_timer.timeout.connect(self._check_theme_change)
+        self._theme_timer.start(5000)  # verifica a cada 5 segundos
+        self._last_light_theme = is_windows_light_theme()
 
     def open_suite_widget(self, widget_key: str):
         try:
@@ -2586,6 +2900,8 @@ class DeskBoxelsApp:
             self.create_box("normal")
         elif cmd == "TOGGLE_BOXES":
             self.toggle_all_boxes()
+        elif cmd == "ADD_ITEM":
+            self.add_item_to_box()
 
     def _clear_boxes(self):
         for b in self.boxes:
@@ -2617,6 +2933,7 @@ class DeskBoxelsApp:
         self.focus_mode = bool(self.config.get("focus_mode", False))
         self.privacy_share_mode = bool(self.config.get("privacy_share_mode", False))
         self.smart_organize = bool(self.config.get("smart_organize", True))
+        self.webhook_url = self.config.get("webhook_url", "")
         merged_last = dict(DEFAULT_STYLE_CFG)
         merged_last.update(self.config.get("last_style_cfg", {}))
         self.last_style_cfg = merged_last
@@ -2723,6 +3040,137 @@ class DeskBoxelsApp:
         self.boxes.append(b)
         self.save_state()
 
+    def auto_organize_downloads(self):
+        """Move novos ficheiros da pasta Downloads para caixas existentes com base na extensão."""
+        downloads = os.path.join(os.path.expanduser("~"), "Downloads")
+        if not os.path.exists(downloads):
+            return
+        # Extensões por categoria
+        cat_exts = {
+            "images": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".ico"],
+            "docs": [".pdf", ".doc", ".docx", ".txt", ".md", ".rtf", ".odt", ".xls", ".xlsx", ".csv", ".ppt", ".pptx"],
+            "archives": [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"],
+            "media": [".mp3", ".wav", ".flac", ".ogg", ".mp4", ".mkv", ".avi", ".mov", ".webm"],
+            "code": [".py", ".js", ".ts", ".html", ".css", ".json", ".xml", ".c", ".cpp", ".cs", ".java", ".go", ".rs"],
+        }
+        moved = 0
+        for entry in os.listdir(downloads):
+            src = os.path.join(downloads, entry)
+            if not os.path.isfile(src):
+                continue
+            ext = os.path.splitext(entry)[1].lower()
+            cat = None
+            for c, exts in cat_exts.items():
+                if ext in exts:
+                    cat = c
+                    break
+            if not cat:
+                continue
+            # Procurar uma caixa normal existente que corresponda
+            for b in self.boxes:
+                if b.box_type == "normal" and b.style_cfg.get("_auto_cat") == cat:
+                    if src not in b.items_paths:
+                        b.items_paths.append(src)
+                        if self.smart_organize and self.smart_ai:
+                            b.item_tags[src] = self.smart_ai.suggest_tag_color(src)
+                        b.reload_items()
+                        b.refresh_ui()
+                        moved += 1
+                    break
+        if moved:
+            self.save_state()
+
+    def desktop_search_from_box(self, source_box=None):
+        """Pesquisa global no Desktop e permite adicionar resultados a uma caixa."""
+        from PyQt6.QtWidgets import QInputDialog
+        query, ok = QInputDialog.getText(
+            None, "Desktop Search", "Search files/folders on Desktop:",
+        )
+        if not ok or not query.strip():
+            return
+        results = search_desktop_files(query.strip())
+        if not results:
+            QMessageBox.information(None, "Desktop Search", f"No results for '{query}'.")
+            return
+        # Perguntar para qual caixa adicionar
+        if not self.boxes:
+            QMessageBox.information(None, "Desktop Search", "No boxes available.")
+            return
+        box_names = [b.get_display_title() or f"Box {i}" for i, b in enumerate(self.boxes)]
+        box_idx, ok = QInputDialog.getItem(
+            None, "Desktop Search", "Add results to box:", box_names, 0, False
+        )
+        if not ok:
+            return
+        target_box = self.boxes[box_names.index(box_idx)]
+        added = 0
+        for path in results:
+            if path not in target_box.items_paths:
+                target_box.items_paths.append(path)
+                if self.smart_organize and self.smart_ai:
+                    target_box.item_tags[path] = self.smart_ai.suggest_tag_color(path)
+                added += 1
+        if added:
+            target_box.reload_items()
+            target_box.refresh_ui()
+            target_box.app_manager.save_state()
+            QMessageBox.information(
+                None, "Desktop Search", f"Added {added} item(s) to '{target_box.get_display()}'."
+            )
+
+    def create_widget_box(self, widget_key: str):
+        self.push_undo_snapshot()
+        self.boxes_visible = True
+        self.quick_bar.show()
+        new_data = {
+            "box_type": widget_key,
+            "style_cfg": dict(self.last_style_cfg),
+            "show_search": self.last_show_search,
+        }
+        b = DeskBox(self, new_data)
+        off = (len(self.boxes) % 8) * 32
+        b.move(120 + off, 120 + off)
+        b.show()
+        self.boxes.append(b)
+        self.save_state()
+
+    def add_item_to_box(self):
+        """Adiciona um item (passado via --add-item na linha de comando) a uma caixa."""
+        # Usa o último caminho no clipboard ou pede ao utilizador
+        from PyQt6.QtWidgets import QInputDialog
+        clipboard_path = QApplication.clipboard().text().strip()
+        default_path = clipboard_path if os.path.exists(clipboard_path) else ""
+        path, ok = QInputDialog.getText(
+            None, "Add to DeskBoxels", "File or folder path:",
+            text=default_path,
+        )
+        if not ok or not path.strip():
+            return
+        path = path.strip()
+        if not os.path.exists(path):
+            QMessageBox.warning(None, "DeskBoxels", f"Path does not exist:\n{path}")
+            return
+        if not self.boxes:
+            self.create_box("normal")
+        # Adicionar à primeira caixa normal, ou pedir para escolher
+        normal_boxes = [b for b in self.boxes if b.box_type == "normal"]
+        if not normal_boxes:
+            self.create_box("normal")
+            normal_boxes = [self.boxes[-1]]
+        target = normal_boxes[0]
+        if len(normal_boxes) > 1:
+            names = [b.get_display_title() or f"Box {i}" for i, b in enumerate(normal_boxes)]
+            idx, ok2 = QInputDialog.getItem(None, "Add to DeskBoxels", "Select box:", names, 0, False)
+            if ok2:
+                target = normal_boxes[names.index(idx)]
+        if path not in target.items_paths:
+            target.items_paths.append(path)
+            if self.smart_organize and self.smart_ai:
+                target.item_tags[path] = self.smart_ai.suggest_tag_color(path)
+            target.reload_items()
+            target.refresh_ui()
+            self.save_state()
+
     def duplicate_box(self, src_box):
         self.push_undo_snapshot()
         self.boxes_visible = True
@@ -2791,6 +3239,7 @@ class DeskBoxelsApp:
         self.config["smart_organize"] = self.smart_organize
         self.config["last_style_cfg"] = dict(self.last_style_cfg)
         self.config["last_show_search"] = self.last_show_search
+        self.config["webhook_url"] = getattr(self, "webhook_url", "")
         self.config["stats"] = dict(self.stats)
         self.config["boxes"] = [b.to_dict() for b in self.boxes]
         save_profile_config(self.profile_cfg_path, self.config)
@@ -2800,6 +3249,12 @@ class DeskBoxelsApp:
 
     def quit_app(self):
         self.save_state()
+        if hasattr(self, "download_timer"):
+            self.download_timer.stop()
+        if hasattr(self, "_theme_timer"):
+            self._theme_timer.stop()
+        if self.clipboard_monitor:
+            self.clipboard_monitor.stop()
         for b in self.boxes:
             b.anim_timer.stop()
             b.sys_timer.stop()
@@ -2807,6 +3262,40 @@ class DeskBoxelsApp:
         self.quick_bar.hide()
         self.tray.hide()
         self.qt_app.quit()
+
+    def _on_clipboard_change(self, entry: dict):
+        """Callback quando o clipboard muda."""
+        # Armazenar no estado para as caixas de clipboard history mostrarem
+        if not hasattr(self, "_clipboard_history"):
+            self._clipboard_history = []
+        self._clipboard_history.insert(0, entry)
+        if len(self._clipboard_history) > 100:
+            self._clipboard_history.pop()
+        # Atualizar todas as caixas de tipo clipboard
+        for b in self.boxes:
+            if b.box_type == "clipboard":
+                b.reload_items()
+                b.refresh_ui()
+
+    def _check_theme_change(self):
+        """Deteta mudança de tema Claro/Escuro do Windows e adapta os ícones de cadeado."""
+        try:
+            current = is_windows_light_theme()
+            if current != self._last_light_theme:
+                self._last_light_theme = current
+                for b in self.boxes:
+                    b.refresh_ui()
+                    b.update()
+        except Exception:
+            pass
+
+    def _start_download_watcher(self):
+        """Verifica a pasta Downloads periodicamente para auto-organizar ficheiros."""
+        self.download_timer = QTimer(self.qt_app)
+        self.download_timer.timeout.connect(self.auto_organize_downloads)
+        self.download_timer.start(30000)  # verifica a cada 30 segundos
+        # Executa uma vez imediatamente
+        self.auto_organize_downloads()
 
 
 if __name__ == "__main__":
@@ -2816,6 +3305,8 @@ if __name__ == "__main__":
             send_ipc_command("NEW_BOX")
         elif "--toggle-boxes" in sys.argv:
             send_ipc_command("TOGGLE_BOXES")
+        elif "--add-item" in sys.argv:
+            send_ipc_command("ADD_ITEM")
         sys.exit(0)
 
     app.setQuitOnLastWindowClosed(False)
@@ -2825,5 +3316,7 @@ if __name__ == "__main__":
         manager.create_box("normal")
     elif "--toggle-boxes" in sys.argv:
         manager.toggle_all_boxes()
+    elif "--add-item" in sys.argv:
+        manager.add_item_to_box()
 
     sys.exit(app.exec())

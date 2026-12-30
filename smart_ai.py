@@ -7,11 +7,27 @@ BLOCKED_MOBILE_EXTENSIONS = {
 }
 
 CATEGORY_RULES: Dict[str, List[str]] = {
-    "images": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".ico"],
-    "docs": [".pdf", ".doc", ".docx", ".txt", ".md", ".rtf", ".odt", ".xls", ".xlsx", ".csv", ".ppt", ".pptx"],
-    "archives": [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz"],
-    "media": [".mp3", ".wav", ".flac", ".ogg", ".mp4", ".mkv", ".avi", ".mov", ".webm"],
-    "code": [".py", ".js", ".ts", ".html", ".css", ".json", ".xml", ".c", ".cpp", ".cs", ".java", ".go", ".rs"],
+    "images": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".ico", ".heic", ".raw", ".tiff"],
+    "docs": [".pdf", ".doc", ".docx", ".txt", ".md", ".rtf", ".odt", ".xls", ".xlsx", ".csv", ".ppt", ".pptx", ".epub"],
+    "archives": [".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".dmg"],
+    "media": [".mp3", ".wav", ".flac", ".ogg", ".aac", ".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".flv"],
+    "code": [".py", ".js", ".ts", ".html", ".css", ".json", ".xml", ".c", ".cpp", ".cs", ".java", ".go", ".rs", ".rb", ".php", ".swift", ".kt"],
+    "installers": [".exe", ".msi", ".dmg", ".pkg", ".deb", ".rpm"],
+    "fonts": [".ttf", ".otf", ".woff", ".woff2", ".eot"],
+    "cad": [".dwg", ".dxf", ".step", ".stl", ".obj", ".blend"],
+}
+
+CATEGORY_COLORS: Dict[str, str] = {
+    "images": "#ff6b8b",
+    "docs": "#4ea8de",
+    "archives": "#f59e0b",
+    "media": "#a855f7",
+    "code": "#22c55e",
+    "folders": "#38bdf8",
+    "installers": "#ef4444",
+    "fonts": "#8b5cf6",
+    "cad": "#ec4899",
+    "other": "#94a3b8",
 }
 
 COMMAND_KEYWORDS: Dict[str, Dict[str, List[str]]] = {
@@ -80,16 +96,14 @@ class LocalSmartAI:
 
     def suggest_tag_color(self, path: str) -> str:
         cat = self.suggest_category(path)
-        palette = {
-            "images": "#ff6b8b",
-            "docs": "#4ea8de",
-            "archives": "#f59e0b",
-            "media": "#a855f7",
-            "code": "#22c55e",
-            "folders": "#38bdf8",
-            "other": "#94a3b8",
-        }
-        return palette.get(cat, "#94a3b8")
+        return CATEGORY_COLORS.get(cat, "#94a3b8")
+
+    def suggest_box_title(self, path: str) -> str:
+        """Sugere um título para uma caixa baseado no caminho."""
+        if os.path.isdir(path):
+            return os.path.basename(path) or "Folder"
+        base = os.path.splitext(os.path.basename(path))[0]
+        return base or "File"
 
     @staticmethod
     def is_mobile_shareable(target: str) -> Tuple[bool, str]:
@@ -114,7 +128,6 @@ class LocalSmartAI:
         q = (query or "").strip().lower()
         if not q:
             return None
-        # Procura na língua ativa primeiro e depois em todas as 6 línguas
         ordered_langs = [lang] + [l for l in COMMAND_KEYWORDS["create_box"].keys() if l != lang]
         for action_id, by_lang in COMMAND_KEYWORDS.items():
             for l in ordered_langs:
@@ -122,3 +135,11 @@ class LocalSmartAI:
                     if kw in q or q in kw:
                         return action_id
         return None
+
+    def organize_suggestions(self, items: list[str]) -> Dict[str, List[str]]:
+        """Agrupa itens por categoria sugerida."""
+        grouped: Dict[str, List[str]] = {}
+        for item in items:
+            cat = self.suggest_category(item)
+            grouped.setdefault(cat, []).append(item)
+        return grouped

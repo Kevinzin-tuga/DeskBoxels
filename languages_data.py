@@ -131,6 +131,10 @@ UI_KEYS = [
     "panic_button",
     "focus_mode",
     "command_palette",
+    "webhook_url",
+    "desktop_search",
+    "auto_category",
+    "note_reminder",
 ]
 
 BASE_EN = {
@@ -264,6 +268,10 @@ BASE_EN = {
     "panic_button": "Panic Button",
     "focus_mode": "Focus Mode",
     "command_palette": "Command Palette (Ctrl+K)",
+    "webhook_url": "Webhook URL:",
+    "desktop_search": "Search Desktop Files...",
+    "auto_category": "Auto-Category (Downloads Organizer)",
+    "note_reminder": "Note Reminder",
 }
 
 FULL_TRANSLATIONS = {
@@ -399,6 +407,10 @@ FULL_TRANSLATIONS = {
         "panic_button": "Botão de Pânico",
         "focus_mode": "Modo Foco",
         "command_palette": "Comando Rápido (Ctrl+K)",
+        "webhook_url": "URL do Webhook:",
+        "desktop_search": "Pesquisar Ficheiros no Ambiente de Trabalho...",
+        "auto_category": "Auto-Categoria (Organizador de Downloads)",
+        "note_reminder": "Lembrete de Nota",
     },
     "es": {
         "name": "Español",
@@ -531,6 +543,10 @@ FULL_TRANSLATIONS = {
         "panic_button": "Botón de Pánico",
         "focus_mode": "Modo Enfoque",
         "command_palette": "Paleta de Comandos (Ctrl+K)",
+        "webhook_url": "URL del Webhook:",
+        "desktop_search": "Buscar Archivos en el Escritorio...",
+        "auto_category": "Categoría Automática (Organizador de Descargas)",
+        "note_reminder": "Recordatorio de Nota",
     },
     "fr": {
         "name": "Français",
@@ -663,6 +679,10 @@ FULL_TRANSLATIONS = {
         "panic_button": "Bouton Panique",
         "focus_mode": "Mode Concentration",
         "command_palette": "Palette de Commandes (Ctrl+K)",
+        "webhook_url": "URL du Webhook:",
+        "desktop_search": "Rechercher des Fichiers sur le Bureau...",
+        "auto_category": "Catégorie Automatique (Organisateur de Téléchargements)",
+        "note_reminder": "Rappel de Note",
     },
     "de": {
         "name": "Deutsch",
@@ -795,6 +815,10 @@ FULL_TRANSLATIONS = {
         "panic_button": "Panik-Taste",
         "focus_mode": "Fokusmodus",
         "command_palette": "Befehlspalette (Strg+K)",
+        "webhook_url": "Webhook-URL:",
+        "desktop_search": "Desktop-Dateien suchen...",
+        "auto_category": "Auto-Kategorie (Downloads-Organizer)",
+        "note_reminder": "Notiz-Erinnerung",
     },
     "it": {
         "name": "Italiano",
@@ -927,6 +951,10 @@ FULL_TRANSLATIONS = {
         "panic_button": "Pulsante Panico",
         "focus_mode": "Modalità Focus",
         "command_palette": "Palette Comandi (Ctrl+K)",
+        "webhook_url": "URL Webhook:",
+        "desktop_search": "Cerca File sul Desktop...",
+        "auto_category": "Categoria Automatica (Organizzatore Download)",
+        "note_reminder": "Promemoria Nota",
     },
 }
 
