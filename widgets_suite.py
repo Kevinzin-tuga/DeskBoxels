@@ -352,7 +352,6 @@ class MiniNotesWidget(QWidget):
             self.notes_edit.setPlainText(dlg.editor.toPlainText())
 
     def add_todo_item(self):
-        txt, ok = QFileDialog.getSaveFileName if False else ("", False)
         from PyQt6.QtWidgets import QInputDialog
         item_txt, ok = QInputDialog.getText(self, "To-Do", "Nova tarefa:")
         if ok and item_txt.strip():
@@ -561,13 +560,16 @@ class ColorPickerWidget(QWidget):
         lay.addWidget(self.lbl)
 
     def sample_cursor(self):
+        from PyQt6.QtGui import QCursor
         screen = QApplication.primaryScreen()
         if not screen:
             return
-        pos = QApplication.desktop() if hasattr(QApplication, "desktop") else None
-        from PyQt6.QtGui import QCursor
         gp = QCursor.pos()
-        pm = screen.grabWindow(0, gp.x(), gp.y(), 1, 1)
+        # Qt6: QApplication.desktop() foi removido; usar grabWindow(0, ...) diretamente
+        try:
+            pm = screen.grabWindow(0, gp.x(), gp.y(), 1, 1)
+        except Exception:
+            pm = QPixmap()
         if not pm.isNull():
             c = QColor(pm.toImage().pixel(0, 0))
             hx = c.name().upper()

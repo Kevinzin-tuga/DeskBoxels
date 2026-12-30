@@ -155,6 +155,34 @@ New-Item -ItemType Directory -Force -Path installer_out | Out-Null
 
 ---
 
+---
+
+## Guia Rápido (Português)
+
+### 1. Instalação e Atualizações
+1. Abra a página [**Releases**](https://github.com/Kevinzin-tuga/DeskBoxels/releases) e transfira **`DeskBoxels-Setup-v2.0.exe`**.
+2. Execute **`DeskBoxels-Setup-v2.0.exe`** e siga o assistente.
+   - Opcional: marque **Criar ícone no ambiente de trabalho** e mantenha **Iniciar o DeskBoxels automaticamente ao iniciar sessão no Windows**.
+3. **Como atualizar:** sempre que sair uma nova versão, transfira e execute o novo **`DeskBoxels-Setup-*.exe`**. Ele fecha a aplicação em execução, atualiza o binário, reinicia o **DeskBoxels** e **preserva todas as tuas caixas, notas e definições** em `Documents/DeskBoxels_Config.json`.
+
+### 2. Acessos Rápidos de Teclado
+| Ação | Teclas |
+| :--- | :--- |
+| **Abrir Paleta de Comandos** | `Ctrl + K` |
+| **Desfazer última ação** | `Ctrl + Z` |
+| **Criar nova Boxel** | `Ctrl + Alt + B` |
+
+### 3. O que são as Boxels?
+- **Caixa Normal:** arrasta ficheiros, pastas ou atalhos para dentro. Tem pesquisa, ordenação e estrelas de favorito (`★`).
+- **Caixa de Notas:** bloco de notas flutuante com To-Do, Modo Foco e fixar no topo.
+- **Caixa de Reciclagem:** solta ficheiros para enviar diretamente para a Reciclagem do Windows.
+- **Boxel do Sistema:** monitoriza CPU, RAM e rede em tempo real.
+
+### 4. Estrutura de Ficheiros
+Todos os dados (caixas, notas, posições, estilos e idioma) ficam guardados em `Documents/DeskBoxels_Config.json` e no sistema de perfis em `Documents/DeskBoxels/profiles/`.
+
+---
+
 ## License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.

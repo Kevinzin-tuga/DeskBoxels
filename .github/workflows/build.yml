@@ -44,7 +44,7 @@ jobs:
 
       - name: Criar DeskBoxels.exe
         run: |
-          pyinstaller --noconsole --onefile --clean --icon "assets/icon.ico" --add-data "languages_data.py;." --add-data "assets;assets" --name "DeskBoxels" main.py
+          pyinstaller --noconsole --onefile --clean --icon "assets/icon.ico" --add-data "languages_data.py;." --add-data "assets;assets" --add-data "widgets_suite.py;." --add-data "hardware_monitor.py;." --add-data "smart_ai.py;." --name "DeskBoxels" main.py
 
       - name: Criar instalador com Inno Setup
         shell: pwsh

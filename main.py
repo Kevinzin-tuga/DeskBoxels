@@ -435,20 +435,26 @@ def copy_or_move_path(src_path, dest_path, move=True):
             shutil.copy2(src_path, dest_path)
 
 
+def _ps_escape(s: str) -> str:
+    """Escape uma string para inserção segura num comando PowerShell (aspas simples)."""
+    return s.replace("'", "''")
+
+
 def send_to_windows_recycle_bin(path):
     norm = os.path.normpath(path)
     if sys.platform == "win32":
         try:
+            safe = _ps_escape(norm)
             if os.path.isdir(norm):
                 ps_cmd = (
                     "Add-Type -AssemblyName Microsoft.VisualBasic; "
-                    f"[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('{norm}', "
+                    f"[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('{safe}', "
                     "'OnlyErrorDialogs', 'SendToRecycleBin')"
                 )
             else:
                 ps_cmd = (
                     "Add-Type -AssemblyName Microsoft.VisualBasic; "
-                    f"[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{norm}', "
+                    f"[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{safe}', "
                     "'OnlyErrorDialogs', 'SendToRecycleBin')"
                 )
             subprocess.run(
@@ -1361,6 +1367,56 @@ class DeleteBoxDialog(QDialog):
         layout.addLayout(btns)
 
 
+class RemoveItemDialog(QDialog):
+    """Diálogo para remover item: mover para o Desktop ou remover apenas da lista."""
+
+    def __init__(self, parent_box, item_name: str, move_to_desktop: bool = False):
+        super().__init__(parent_box)
+        self.parent_box = parent_box
+        self.move_to_desktop = move_to_desktop
+        self.dont_ask_cb = None
+        self.setWindowTitle(parent_box.tr("remove_dialog_title"))
+        self.setStyleSheet("""
+            QDialog { background-color: #1e1e24; color: white; font-family: "Segoe UI"; }
+            QLabel { color: white; font-size: 12px; }
+            QCheckBox { color: #d0d0dc; font-size: 11px; }
+            QPushButton { background: #2e2e38; color: white; border: 1px solid #454554; border-radius: 6px; padding: 6px 14px; }
+            QPushButton#danger:hover { background: #c0392b; border-color: #c0392b; }
+            QPushButton:hover { background: #3a7bd5; border-color: #3a7bd5; }
+        """)
+        layout = QVBoxLayout(self)
+        msg = QLabel(parent_box.tr("remove_dialog_msg").format(name=item_name))
+        msg.setWordWrap(True)
+        layout.addWidget(msg)
+
+        self.rb_desktop = QCheckBox(parent_box.tr("move_desktop"))
+        self.rb_desktop.setChecked(move_to_desktop)
+        layout.addWidget(self.rb_desktop)
+
+        self.rb_remove_only = QCheckBox(parent_box.tr("remove_only"))
+        self.rb_remove_only.setChecked(not move_to_desktop)
+        self.rb_remove_only.toggled.connect(lambda v: self.rb_desktop.setChecked(not v) if v else None)
+        self.rb_desktop.toggled.connect(lambda v: self.rb_remove_only.setChecked(not v) if v else None)
+        layout.addWidget(self.rb_remove_only)
+
+        self.dont_ask_cb = QCheckBox(parent_box.tr("dont_ask_again"))
+        layout.addWidget(self.dont_ask_cb)
+
+        btns = QHBoxLayout()
+        btn_ok = QPushButton(parent_box.tr("save"))
+        btn_cancel = QPushButton(parent_box.tr("cancel"))
+        btn_ok.clicked.connect(self.accept)
+        btn_cancel.clicked.connect(self.reject)
+        btns.addStretch()
+        btns.addWidget(btn_ok)
+        btns.addWidget(btn_cancel)
+        layout.addLayout(btns)
+
+    def accept(self):
+        self.move_to_desktop = self.rb_desktop.isChecked()
+        super().accept()
+
+
 class DropListWidget(QListWidget):
     def __init__(self, parent_box):
         super().__init__(parent_box)
@@ -1593,7 +1649,7 @@ class DeskBox(QWidget):
             self._refresh_system_widget()
 
     def _refresh_system_widget(self):
-        if self.box_type != "system" or not self.app_manager.hw_monitor or self.is_collapsed:
+        if self.box_type != "system" or not self.app_manager.hw_monitor or self.is_collapsed or self.app_manager.eco_mode:
             return
         snap = self.app_manager.hw_monitor.snapshot(per_core=False)
         cpu = snap.get("cpu", {}).get("total", 0.0)
@@ -1621,7 +1677,9 @@ class DeskBox(QWidget):
         self.app_manager.save_state()
 
     def _tick(self):
-        if self.app_manager.eco_mode or self.is_collapsed:
+        if self.is_collapsed:
+            return
+        if self.app_manager.eco_mode:
             return
         if self.style_cfg.get("border_mode") == "rotating_rainbow":
             self.border_angle = (self.border_angle + 4.0) % 360.0
@@ -1819,11 +1877,39 @@ class DeskBox(QWidget):
         path = item.data(Qt.ItemDataRole.UserRole)
         name = format_clean_item_name(path) if path else item.text()
         self.pending_remove_name = name
+
+        # Se o utilizador escolheu "Accept always", aplica o modo predefinido sem perguntar
+        always_mode = self.app_manager.always_remove_mode
+        if always_mode == "remove_only":
+            self._perform_remove_item(path, move_to_desktop=False)
+            return
+        if always_mode == "move_desktop":
+            self._perform_remove_item(path, move_to_desktop=True)
+            return
+
+        # Caso contrário, mostra o diálogo de confirmação
+        dlg = RemoveItemDialog(self, name, move_to_desktop=self.app_manager.move_from_desktop)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            if dlg.dont_ask_cb.isChecked():
+                self.app_manager.always_remove_mode = "move_desktop" if dlg.move_to_desktop else "remove_only"
+                self.app_manager.save_state()
+            self._perform_remove_item(path, move_to_desktop=dlg.move_to_desktop)
+
+    def _perform_remove_item(self, path, move_to_desktop: bool):
         self.app_manager.push_undo_snapshot()
         if path in self.items_paths:
             self.items_paths.remove(path)
         self.item_tags.pop(path, None)
         self.app_manager.stats["items_removed"] = int(self.app_manager.stats.get("items_removed", 0)) + 1
+
+        if move_to_desktop and path and os.path.exists(path):
+            desktop_dir = get_desktop_dir()
+            dest = unique_dest_path(desktop_dir, os.path.basename(path))
+            try:
+                shutil.move(path, dest)
+            except Exception as exc:
+                QMessageBox.warning(self, self.tr("error_title"), self.tr("move_error").format(err=str(exc)))
+
         self.reload_items()
         self.refresh_ui()
         self.app_manager.save_state()
@@ -2047,6 +2133,7 @@ class DeskBox(QWidget):
             ("quick_timer", self.tr("quick_timer")),
             ("window_deck", self.tr("window_deck")),
             ("drop_zone", self.tr("drop_zone")),
+            ("weather", "Meteorologia"),
         ]:
             widgets_m.addAction(w_label, lambda wk=w_key: self.app_manager.open_suite_widget(wk))
 
@@ -2371,6 +2458,7 @@ class DeskBoxelsApp:
             "weather": ("Meteorologia", lambda: ws.WeatherWidget("Porto")),
             "window_deck": (get_tr(self.lang, "window_deck"), ws.WindowDeckWidget),
             "drop_zone": (get_tr(self.lang, "drop_zone"), ws.DropZoneWidget),
+            "weather": ("Meteorologia", lambda: ws.WeatherWidget("Porto")),
             "qr_share": (get_tr(self.lang, "qr_share"), ws.MobileQRWidget),
             "quick_calc": (get_tr(self.lang, "quick_calc"), ws.QuickCalcConverterWidget),
             "color_picker": (get_tr(self.lang, "color_picker_tool"), ws.ColorPickerWidget),
