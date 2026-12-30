@@ -1,5 +1,5 @@
 #define MyAppName "DeskBoxels"
-#define MyAppVersion "1.0"
+#define MyAppVersion "2.0"
 #define MyAppPublisher "Kevinzin-tuga"
 #define MyAppExeName "DeskBoxels.exe"
 
@@ -12,8 +12,10 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=installer_out
-OutputBaseFilename=DeskBoxels-Setup
+OutputBaseFilename=DeskBoxels-Setup-v2.0
 SetupIconFile=assets\icon.ico
+WizardSmallImageFile=assets\wizard_small.bmp
+WizardImageFile=assets\wizard_large.bmp
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
@@ -29,6 +31,8 @@ Name: "startupentry"; Description: "Start DeskBoxels automatically when signing 
 [Files]
 Source: "dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "assets\wizard_small.bmp"; DestDir: "{app}\assets"; Flags: ignoreversion; Flags: skipifsourcedoesntexist
+Source: "assets\wizard_large.bmp"; DestDir: "{app}\assets"; Flags: ignoreversion; Flags: skipifsourcedoesntexist
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"
