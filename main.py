@@ -2738,4 +2738,4 @@ if __name__ == "__main__":
     elif "--toggle-boxes" in sys.argv:
         manager.toggle_all_boxes()
 
-    sys.exit(app.exec())
+    sys.exit(app.exec()
