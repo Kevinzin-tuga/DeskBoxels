@@ -27,7 +27,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          pip install PyQt6 pyinstaller pillow
+          pip install PyQt6 psutil qrcode pillow pyinstaller
           if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
             choco install innosetup -y
           }
@@ -46,7 +46,7 @@ jobs:
         run: |
           pyinstaller --noconsole --onefile --clean --icon "assets/icon.ico" --add-data "languages_data.py;." --add-data "assets;assets" --name "DeskBoxels" main.py
 
-      - name: Criar instalador DeskBoxels-Setup.exe com Inno Setup
+      - name: Criar instalador com Inno Setup
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path installer_out | Out-Null
@@ -59,15 +59,15 @@ jobs:
           }
           & $iscc "installer.iss"
 
-      - name: Publicar apenas DeskBoxels-Setup.exe na Release
+      - name: Publicar instalador na Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: installer_out/DeskBoxels-Setup.exe
+          files: installer_out/*.exe
 
-      - name: Disponibilizar DeskBoxels-Setup.exe como artefacto
+      - name: Disponibilizar instalador como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: DeskBoxels-Setup
-          path: installer_out/DeskBoxels-Setup.exe
+          path: installer_out/*.exe
           overwrite: true
