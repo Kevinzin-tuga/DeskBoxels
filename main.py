@@ -168,6 +168,17 @@ except Exception:
         "lbl_help": "Help:",
         "btn_show_tour": "Show Quick Tour",
         "quick_bar_hint": "Quick Create (Ctrl+Alt+B)",
+        "stream_deck": "Stream Deck",
+        "drip_player": "Drip Mini-Player",
+        "qr_share": "QR Code (Mobile)",
+        "quick_calc": "Quick Calc / Converter",
+        "color_picker_tool": "Color Picker",
+        "quick_timer": "Quick Timer",
+        "window_deck": "Window Deck",
+        "drop_zone": "Drop Zone",
+        "panic_button": "Panic Button",
+        "focus_mode": "Focus Mode",
+        "command_palette": "Command Palette (Ctrl+K)",
     }
     TRANSLATIONS = {"en": dict(BASE_EN)}
 
@@ -623,7 +634,6 @@ def save_profile_config(cfg_path, cfg):
     os.makedirs(os.path.dirname(cfg_path), exist_ok=True)
     with open(cfg_path, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
-    # Backup automático rotativo (últimos 5)
     os.makedirs(BACKUPS_DIR, exist_ok=True)
     base = sanitize_profile_folder_name(cfg.get("profile_name", "Default"))
     for i in range(4, 0, -1):
@@ -1659,7 +1669,6 @@ class DeskBox(QWidget):
             c.setAlpha(alpha)
             p.fillPath(path, c)
 
-        # Efeito Spotlight que acompanha o rato
         if self.style_cfg.get("spotlight", True) and not self.app_manager.eco_mode and self._is_hovered:
             spot = QRadialGradient(QRectF(self._hover_pos.x(), self._hover_pos.y(), 110, 110).center(), 110)
             spot.setColorAt(0.0, QColor(255, 255, 255, 34))
@@ -1807,7 +1816,6 @@ class DeskBox(QWidget):
             self.app_manager.save_state()
 
     def handle_remove_item(self, item):
-        # Remove apenas da lista da Boxel; nunca mexe nos ficheiros do Ambiente de Trabalho
         path = item.data(Qt.ItemDataRole.UserRole)
         name = format_clean_item_name(path) if path else item.text()
         self.pending_remove_name = name
@@ -1996,7 +2004,6 @@ class DeskBox(QWidget):
             if other is self or not other.isVisible():
                 continue
             ox, oy, ow, oh = other.x(), other.y(), other.width(), other.height()
-            # Alinhamento vertical/horizontal e encosto magnético
             if abs(x - ox) <= threshold:
                 x = ox
             elif abs((x + my_w + gap) - ox) <= threshold:
@@ -2030,6 +2037,19 @@ class DeskBox(QWidget):
         for t_name in READY_THEMES:
             theme_m.addAction(t_name, lambda tn=t_name: self.app_manager.apply_ready_theme(tn, self))
 
+        widgets_m = menu.addMenu("Widgets v2.0")
+        for w_key, w_label in [
+            ("stream_deck", self.tr("stream_deck")),
+            ("drip_player", self.tr("drip_player")),
+            ("qr_share", self.tr("qr_share")),
+            ("quick_calc", self.tr("quick_calc")),
+            ("color_picker", self.tr("color_picker_tool")),
+            ("quick_timer", self.tr("quick_timer")),
+            ("window_deck", self.tr("window_deck")),
+            ("drop_zone", self.tr("drop_zone")),
+        ]:
+            widgets_m.addAction(w_label, lambda wk=w_key: self.app_manager.open_suite_widget(wk))
+
         if self.box_type == "recycle":
             menu.addSeparator()
             menu.addAction(self.tr("refresh_recycle"), self.reload_items)
@@ -2054,9 +2074,9 @@ class DeskBox(QWidget):
         prof_m.addAction(self.tr("new_profile"), self.app_manager.prompt_new_profile)
 
         menu.addSeparator()
-        menu.addAction("Comando Rápido (Ctrl+K)", self.app_manager.open_command_palette)
+        menu.addAction(self.tr("command_palette"), self.app_manager.open_command_palette)
         menu.addAction("Desfazer (Ctrl+Z)", self.app_manager.undo)
-        menu.addAction("Panic Button", self.app_manager.toggle_panic_button)
+        menu.addAction(self.tr("panic_button"), self.app_manager.toggle_panic_button)
         menu.addAction(self.tr("language"), self.open_language_dialog)
         menu.addAction(self.tr("settings"), self.open_settings)
         menu.addAction(self.tr("delete_box"), self.request_delete_self)
@@ -2210,7 +2230,7 @@ class QuickCreateBar(QWidget):
         hint = get_tr(lang, "quick_bar_hint")
         self.btn_box.setToolTip(hint)
         self.btn_notes.setToolTip(hint)
-        self.btn_panic.setToolTip("Panic Button")
+        self.btn_panic.setToolTip(get_tr(lang, "panic_button"))
         self.adjustSize()
 
     def mousePressEvent(self, event):
@@ -2322,7 +2342,6 @@ class DeskBoxelsApp:
 
         self._load_active_profile(active_folder)
 
-        # Alerta discreto de disco a encher (< 15 GB livres)
         if self.hw_monitor:
             for dk in self.hw_monitor.get_disks_usage():
                 if float(dk.get("free_gb", 999)) < 15.0:
@@ -2337,6 +2356,37 @@ class DeskBoxelsApp:
             self.show_tour()
             self.config["tour_shown"] = True
             self.save_state()
+
+    def open_suite_widget(self, widget_key: str):
+        try:
+            import widgets_suite as ws
+        except Exception as exc:
+            QMessageBox.warning(None, "DeskBoxels v2.0", f"Erro ao carregar widgets_suite.py:\n{exc}")
+            return
+
+        mapping = {
+            "stream_deck": (get_tr(self.lang, "stream_deck"), ws.StreamDeckWidget),
+            "drip_player": (get_tr(self.lang, "drip_player"), ws.DripMiniPlayerWidget),
+            "mini_notes": (self.tr("notes_title") if hasattr(self, "tr") else "Mini Notas", lambda: ws.MiniNotesWidget("")),
+            "weather": ("Meteorologia", lambda: ws.WeatherWidget("Porto")),
+            "window_deck": (get_tr(self.lang, "window_deck"), ws.WindowDeckWidget),
+            "drop_zone": (get_tr(self.lang, "drop_zone"), ws.DropZoneWidget),
+            "qr_share": (get_tr(self.lang, "qr_share"), ws.MobileQRWidget),
+            "quick_calc": (get_tr(self.lang, "quick_calc"), ws.QuickCalcConverterWidget),
+            "color_picker": (get_tr(self.lang, "color_picker_tool"), ws.ColorPickerWidget),
+            "quick_timer": (get_tr(self.lang, "quick_timer"), ws.QuickTimerWidget),
+        }
+        entry = mapping.get(widget_key)
+        if not entry:
+            return
+        title, factory = entry
+        win = QDialog()
+        win.setWindowTitle(f"DeskBoxels v2.0 — {title}")
+        win.setStyleSheet("QDialog { background: #161922; color: white; }")
+        lay = QVBoxLayout(win)
+        lay.addWidget(factory())
+        win.resize(360, 250)
+        win.exec()
 
     def push_undo_snapshot(self):
         snap = {
@@ -2539,10 +2589,10 @@ class DeskBoxelsApp:
         self.tray_menu.addAction(get_tr(self.lang, "new_mirrored_box"), lambda: self.create_box("mirror"))
         self.tray_menu.addAction("Nova Boxel Sistema", lambda: self.create_box("system"))
         self.tray_menu.addSeparator()
-        self.tray_menu.addAction("Comando Rápido (Ctrl+K)", self.open_command_palette)
+        self.tray_menu.addAction(get_tr(self.lang, "command_palette"), self.open_command_palette)
         self.tray_menu.addAction("Desfazer (Ctrl+Z)", self.undo)
-        self.tray_menu.addAction("Panic Button", self.toggle_panic_button)
-        self.tray_menu.addAction("Modo Foco", self.toggle_focus_mode)
+        self.tray_menu.addAction(get_tr(self.lang, "panic_button"), self.toggle_panic_button)
+        self.tray_menu.addAction(get_tr(self.lang, "focus_mode"), self.toggle_focus_mode)
         self.tray_menu.addAction("Estatísticas", self.show_stats_dialog)
         self.tray_menu.addAction(get_tr(self.lang, "toggle_all_boxes"), self.toggle_all_boxes)
         self.tray_menu.addSeparator()
