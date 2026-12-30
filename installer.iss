@@ -30,7 +30,7 @@ Name: "startupentry"; Description: "Start DeskBoxels automatically when signing 
 
 [Files]
 Source: "dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "assets\icon.png"; DestDir: "{app}\assets"; Flags: ignoreversion; Flags: skipifsourcedoesntexist
+Source: "assets\icon.png"; DestDir: "{app}\assets"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
